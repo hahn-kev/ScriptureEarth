@@ -207,6 +207,11 @@ const server = http.createServer(async (req, res) => {
       return page(res, 502, 'Preview failed', `<p>The preview could not be built. Reload to try again.</p><pre style="white-space:pre-wrap">${esc(redact(e.message))}</pre>`);
     }
   }
+  // Anything else under /preview/ is a bad idx: answer here, not with a
+  // redirect to the public site, so the editor stays on the preview server.
+  if (p.startsWith('/preview/') && p !== '/preview/') {
+    return page(res, 404, 'Language not found', '<p>Use <code>/preview/&lt;idx&gt;/</code>, where idx is a number.</p>');
+  }
   if (p === '/' || p === '/preview/') {
     return page(res, 200, 'ScriptureEarth preview', '<p>Open <code>/preview/&lt;idx&gt;/</code>, where idx is the language’s index in the database.</p>');
   }
