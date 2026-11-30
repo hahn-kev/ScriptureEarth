@@ -9,19 +9,29 @@ On each request the server:
 1. Gets that one language from the dump API (`db_dump.php?v=1&idx=<idx>&key=…`).
 2. Runs the normal projector on it: `scripts/extract.mjs` with `SE_MIN_LANGS=1`. No build
    code is changed.
-3. Renders the language page with an `astro dev` server that it starts on the first
-   preview and keeps running (config: `preview/astro.preview.config.mjs`, which turns off
-   the dev toolbar and hot reload). Astro sees the new content files and reloads them.
+3. Renders the language page, in one of two modes (`PREVIEW_MODE`, below).
 4. Returns the language page, with a yellow "Preview" bar and `noindex`.
 
-A preview takes about 0.6 seconds plus the API call. The first preview after the
-container starts takes a few seconds more, because it starts `astro dev`. Languages with
-many playlists take longer, because their `.txt` files are fetched fresh each time. One
-preview runs at a time. Two requests for the same idx share one run.
+Languages with many playlists take longer, because their `.txt` files are fetched fresh
+each time. One preview runs at a time. Two requests for the same idx share one run.
 
-The page comes from `astro dev`, so its HTML is not minified and its scripts and styles
-are not bundled. The content and layout are the same as on the public site. The files
-the page loads (`/src/…`, `/@vite/…`, `/node_modules/…`) are passed through to `astro dev`.
+### Modes
+
+| `PREVIEW_MODE` | Time per preview | Memory (docker stats) | Page HTML |
+|---|---|---|---|
+| `fast` (default) | about 0.6 s plus the API call | about 230 MB | Not minified, scripts and styles not bundled |
+| `low-memory` | 2 to 5 s plus the API call | about 25 MB | The same as on the public site |
+
+- **fast:** an `astro dev` server, started on the first preview and kept running, renders
+  the page (config: `preview/astro.preview.config.mjs`, which turns off the dev toolbar
+  and hot reload). Astro sees the new content files and reloads them. The first preview
+  after the container starts takes a few seconds more. The files the page loads
+  (`/src/…`, `/@vite/…`, `/node_modules/…`) are passed through to `astro dev`.
+- **low-memory:** each preview runs a full `astro build`, and no process stays running
+  between previews. The server keeps the built assets (`/_astro/…`, icons) of every
+  build in `PREVIEW_ASSETS_DIR` and serves them.
+
+The content and layout are the same in both modes.
 
 Links off the preview page (home, browse, other languages, countries) redirect to the
 public site (`SE_SITE_URL`), because the preview build holds only the one language.
@@ -36,8 +46,10 @@ public site (`SE_SITE_URL`), because the preview build holds only the one langua
 | `SE_DUMP_URL` | no | | Full API URL; replaces `SE_BASE` + `SE_DUMP_PATH` |
 | `SE_SITE_URL` | no | `https://se-proto-en.pages.dev` | Public new site, for links off the preview page |
 | `PORT` | no | `8080` | Port the server listens on |
-| `BUILD_TIMEOUT_MS` | no | `180000` | A step (extract, `astro dev` start, render) that runs longer than this is stopped |
-| `PREVIEW_DEV_PORT` | no | `4321` | Port of the internal `astro dev` server (not published) |
+| `PREVIEW_MODE` | no | `fast` | `fast` or `low-memory` (see [Modes](#modes)) |
+| `BUILD_TIMEOUT_MS` | no | `180000` | A step (extract, build, `astro dev` start, render) that runs longer than this is stopped |
+| `PREVIEW_DEV_PORT` | no | `4321` | `fast` only: port of the internal `astro dev` server (not published) |
+| `PREVIEW_ASSETS_DIR` | no | `<tmp>/se-preview-assets` | `low-memory` only: folder for the built assets |
 
 The key never shows in logs or error pages.
 

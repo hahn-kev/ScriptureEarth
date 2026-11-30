@@ -14,6 +14,8 @@ services:
       SE_KEY: ${SE_KEY:?set SE_KEY in .env}
       SE_BASE: ${SE_BASE:-https://www.scriptureearth.org}
       SE_SITE_URL: ${SE_SITE_URL:-https://se-proto-en.pages.dev}
+      # fast (about 0.6 s per preview, about 230 MB) or low-memory (2 to 5 s, about 25 MB).
+      PREVIEW_MODE: ${PREVIEW_MODE:-fast}
     ports:
       # Use "127.0.0.1:8080:8080" when a reverse proxy on the same host serves it.
       - "${PREVIEW_PORT:-8080}:8080"

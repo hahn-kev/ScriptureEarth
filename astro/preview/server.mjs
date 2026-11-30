@@ -1,12 +1,18 @@
 // Live preview server for database editors.
 //
 // GET /preview/<idx>/ fetches ONE language from the dump API, runs the normal
-// projector (scripts/extract.mjs) on it, and returns that language's page,
-// rendered by an `astro dev` server that this server starts and keeps warm.
+// projector (scripts/extract.mjs) on it, and returns that language's page.
 // The extract code is not changed: a one-language dump is a normal dump with
-// one entry, projected with SE_MIN_LANGS=1. Astro's file loader sees the new
-// content files and saves its content store (about 0.6 s), then the page
-// renders in a few milliseconds. A full `astro build` took 2 to 5 seconds.
+// one entry, projected with SE_MIN_LANGS=1.
+//
+// Two modes (PREVIEW_MODE):
+//   fast        (default) an `astro dev` server that this server starts and
+//               keeps warm renders the page. Astro's file loader sees the new
+//               content files and saves its content store (about 0.6 s), then
+//               the page renders in a few milliseconds. Uses about 230 MB.
+//   low-memory  each preview runs a full `astro build` (2 to 5 s) and serves
+//               the built page and its assets. Uses about 25 MB between
+//               previews. The HTML is the same as on the public site.
 //
 // Env:
 //   SE_KEY        (required)  API key for /api/db_dump.php
@@ -18,13 +24,17 @@
 //                 link off the preview page (home, other languages) goes there
 //   PORT          default 8080
 //   BUILD_TIMEOUT_MS  default 180000
-//   PREVIEW_DEV_PORT  default 4321   port of the internal astro dev server
+//   PREVIEW_MODE      default fast   fast or low-memory (see above)
+//   PREVIEW_DEV_PORT  default 4321   port of the internal astro dev server (fast)
+//   PREVIEW_ASSETS_DIR  default <tmp>/se-preview-assets  built assets (low-memory)
 //
-// One preview runs at a time (extract writes to content/ in this package).
+// One preview runs at a time (extract and astro write to fixed folders in
+// this package).
 // Requests for the same idx while it runs share that run.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +55,16 @@ const PORT = Number(process.env.PORT || 8080);
 const BUILD_TIMEOUT_MS = Number(process.env.BUILD_TIMEOUT_MS || 180000);
 const DEV_PORT = Number(process.env.PREVIEW_DEV_PORT || 4321);
 const DEV = `http://127.0.0.1:${DEV_PORT}`;
+const MODE = (process.env.PREVIEW_MODE || 'fast').trim().toLowerCase();
+const DIST = path.join(ROOT, 'dist');
+// Static assets (/_astro, /i18n, icons, logos) of every build so far. Hashed
+// names make this safe to merge: a page from an earlier build keeps its files.
+const ASSETS = process.env.PREVIEW_ASSETS_DIR || path.join(os.tmpdir(), 'se-preview-assets');
+
+if (MODE !== 'fast' && MODE !== 'low-memory') {
+  console.error(`FATAL: PREVIEW_MODE must be fast or low-memory, not "${MODE}".`);
+  process.exit(1);
+}
 
 if (!KEY && !process.env.SE_DUMP_URL) {
   console.error('FATAL: set SE_KEY (or SE_DUMP_URL with the key in it).');
@@ -149,7 +169,42 @@ async function mtime(file) {
 
 // ---------- preview ----------
 
-async function build(idx) {
+const build = (idx) => (MODE === 'fast' ? buildFast(idx) : buildLowMemory(idx));
+
+// low-memory: extract, then a full `astro build`; no process stays running.
+async function buildLowMemory(idx) {
+  const started = Date.now();
+  const entry = await fetchOne(idx);
+  if (!entry) return { notFound: true };
+  const fetched = Date.now();
+
+  const tmp = await mkdtemp(path.join(os.tmpdir(), `se-preview-${idx}-`));
+  try {
+    const json = path.join(tmp, 'scripture.json');
+    await writeFile(json, JSON.stringify(entry));
+    const env = { SE_JSON: json, SE_DATA_DIR: tmp, SE_MIN_LANGS: '1', ASTRO_TELEMETRY_DISABLED: '1' };
+    await run(process.execPath, ['scripts/extract.mjs'], env);
+    await run(process.execPath, ['scripts/build_search_index.mjs'], env);
+    await run(process.execPath, ['scripts/gen_map.mjs'], env);
+    await run(process.execPath, [ASTRO, 'build'], env);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+
+  const langs = JSON.parse(await readFile(path.join(CONTENT, 'languages.json'), 'utf8'));
+  const lang = langs.find((l) => l.idx === idx) || langs[0];
+  const slug = lang?.identity?.slug;
+  if (!slug) throw new Error('the build produced no language page');
+  const html = await readFile(path.join(DIST, 'language', slug, 'index.html'), 'utf8');
+
+  await mkdir(ASSETS, { recursive: true });
+  await cp(DIST, ASSETS, { recursive: true, force: true });
+  log(`idx=${idx} slug=${slug}: api ${fetched - started} ms, build ${Date.now() - fetched} ms`);
+  return { html: decorate(html, slug), slug };
+}
+
+// fast: extract, then let the warm astro dev server render the page.
+async function buildFast(idx) {
   const started = Date.now();
   const entry = await fetchOne(idx);
   if (!entry) return { notFound: true };
@@ -242,7 +297,33 @@ function page(res, status, title, body) {
 
 // ---------- everything else ----------
 
-// Pages (paths ending in / or .html: home, other languages, countries) come
+const TYPES = {
+  '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.jxl': 'image/jxl', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
+};
+
+// low-memory: files from the builds so far; pages go to the public site.
+function serveAsset(req, res, urlPath) {
+  let rel;
+  try { rel = decodeURIComponent(urlPath); } catch { rel = urlPath; }
+  const file = path.join(ASSETS, path.normalize(rel));
+  const inside = file.startsWith(ASSETS + path.sep);
+  const ext = path.extname(file).toLowerCase();
+  if (!inside || ext === '' || ext === '.html' || !existsSync(file) || !statSync(file).isFile()) {
+    res.writeHead(302, { Location: SITE + urlPath + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '') });
+    return res.end();
+  }
+  const longCache = rel.startsWith('/_astro/');
+  res.writeHead(200, {
+    'Content-Type': TYPES[ext] || 'application/octet-stream',
+    'Cache-Control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache',
+  });
+  if (req.method === 'HEAD') return res.end();
+  createReadStream(file).pipe(res);
+}
+
+// fast: pages (paths ending in / or .html: home, other languages, countries) come
 // from the public site, because the preview holds only one language. Anything
 // else (/src/…, /@vite/…, /node_modules/…, /i18n/…, icons) is a file the
 // preview page loads from astro dev, so it is passed through.
@@ -312,10 +393,10 @@ const server = http.createServer(async (req, res) => {
   if (p === '/' || p === '/preview/') {
     return page(res, 200, 'ScriptureEarth preview', '<p>Open <code>/preview/&lt;idx&gt;/</code>, where idx is the language’s index in the database.</p>');
   }
-  return serveOther(req, res, p);
+  return MODE === 'fast' ? serveOther(req, res, p) : serveAsset(req, res, p);
 });
 
-server.listen(PORT, () => log(`preview server on :${PORT}, dump ${redact(dumpUrl(0)).replace('idx=0', 'idx=<idx>')}, links to ${SITE}`));
+server.listen(PORT, () => log(`preview server on :${PORT} (${MODE} mode), dump ${redact(dumpUrl(0)).replace('idx=0', 'idx=<idx>')}, links to ${SITE}`));
 
 // Docker stops the container with SIGTERM; stop astro dev with it.
 for (const sig of ['SIGTERM', 'SIGINT']) {
