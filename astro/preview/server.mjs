@@ -1,9 +1,12 @@
 // Live preview server for database editors.
 //
 // GET /preview/<idx>/ fetches ONE language from the dump API, runs the normal
-// projector (scripts/extract.mjs) and `astro build` on it, and returns that
-// language's page. The extract code is not changed: a one-language dump is a
-// normal dump with one entry, built with SE_MIN_LANGS=1.
+// projector (scripts/extract.mjs) on it, and returns that language's page,
+// rendered by an `astro dev` server that this server starts and keeps warm.
+// The extract code is not changed: a one-language dump is a normal dump with
+// one entry, projected with SE_MIN_LANGS=1. Astro's file loader sees the new
+// content files and saves its content store (about 0.6 s), then the page
+// renders in a few milliseconds. A full `astro build` took 2 to 5 seconds.
 //
 // Env:
 //   SE_KEY        (required)  API key for /api/db_dump.php
@@ -15,24 +18,23 @@
 //                 link off the preview page (home, other languages) goes there
 //   PORT          default 8080
 //   BUILD_TIMEOUT_MS  default 180000
+//   PREVIEW_DEV_PORT  default 4321   port of the internal astro dev server
 //
-// One build runs at a time (extract and astro write to fixed folders in this
-// package). Requests for the same idx while it builds share that build.
+// One preview runs at a time (extract writes to content/ in this package).
+// Requests for the same idx while it runs share that run.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..'); // the astro/ package
-const DIST = path.join(ROOT, 'dist');
 const CONTENT = path.join(ROOT, 'content');
-// Static assets (/_astro, /i18n, icons, logos) of every build so far. Hashed
-// names make this safe to merge: a page from an earlier build keeps its files.
-const ASSETS = process.env.PREVIEW_ASSETS_DIR || path.join(os.tmpdir(), 'se-preview-assets');
+// astro dev saves its content store here about 500 ms after a data file
+// changes; that save is what makes pages see the new data.
+const DATA_STORE = path.join(ROOT, '.astro', 'data-store.json');
 
 const KEY = process.env.SE_KEY || '';
 const BASE = (process.env.SE_BASE || 'https://www.scriptureearth.org').replace(/\/+$/, '');
@@ -41,6 +43,8 @@ const DUMP_URL = process.env.SE_DUMP_URL || `${BASE}${DUMP_PATH.startsWith('/') 
 const SITE = (process.env.SE_SITE_URL || 'https://se-proto-en.pages.dev').replace(/\/+$/, '');
 const PORT = Number(process.env.PORT || 8080);
 const BUILD_TIMEOUT_MS = Number(process.env.BUILD_TIMEOUT_MS || 180000);
+const DEV_PORT = Number(process.env.PREVIEW_DEV_PORT || 4321);
+const DEV = `http://127.0.0.1:${DEV_PORT}`;
 
 if (!KEY && !process.env.SE_DUMP_URL) {
   console.error('FATAL: set SE_KEY (or SE_DUMP_URL with the key in it).');
@@ -92,40 +96,113 @@ function run(cmd, args, env) {
 }
 
 const ASTRO = path.join(ROOT, 'node_modules', 'astro', 'astro.js');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- astro dev ----------
+
+let dev = null; // { proc, ready: Promise<void> }
+
+function startDev() {
+  const proc = spawn(process.execPath, [ASTRO, 'dev', '--config', 'preview/astro.preview.config.mjs',
+    '--host', '127.0.0.1', '--port', String(DEV_PORT)], {
+    cwd: ROOT, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const onData = (d) => {
+    const text = String(d);
+    for (const line of text.split('\n')) if (/error|warn/i.test(line)) log(`astro dev: ${line.trim()}`);
+  };
+  proc.stdout.on('data', onData);
+  proc.stderr.on('data', onData);
+  proc.on('exit', (code) => {
+    log(`astro dev exited (code ${code}); it starts again on the next preview`);
+    if (dev?.proc === proc) dev = null;
+  });
+  const ready = (async () => {
+    const until = Date.now() + BUILD_TIMEOUT_MS;
+    while (Date.now() < until) {
+      if (proc.exitCode !== null) throw new Error('astro dev stopped while starting');
+      try { await fetch(DEV + '/', { signal: AbortSignal.timeout(2000) }); return; } catch { await sleep(200); }
+    }
+    proc.kill('SIGKILL');
+    throw new Error('astro dev did not start in time');
+  })();
+  dev = { proc, ready };
+  ready.catch(() => { if (dev?.proc === proc) dev = null; });
+  return dev;
+}
+
+// The files the content collections load (see src/content.config.ts).
+async function collectionData() {
+  const read = (f) => readFile(path.join(CONTENT, f), 'utf8').catch(() => '');
+  return (await read('languages.json')) + '\n' + (await read('countries.json'));
+}
+
+async function mtime(file) {
+  try { return (await stat(file)).mtimeMs; } catch { return 0; }
+}
+
+// ---------- preview ----------
 
 async function build(idx) {
   const started = Date.now();
   const entry = await fetchOne(idx);
   if (!entry) return { notFound: true };
+  const fetched = Date.now();
 
-  // Fresh data dir per build: no stale playlist cache, no config.env from elsewhere.
+  // Fresh data dir per preview: no stale playlist cache, no config.env from elsewhere.
   const tmp = await mkdtemp(path.join(os.tmpdir(), `se-preview-${idx}-`));
+  const running = dev;
+  const storeBefore = await mtime(DATA_STORE);
+  const dataBefore = await collectionData();
   try {
     const json = path.join(tmp, 'scripture.json');
     await writeFile(json, JSON.stringify(entry));
     const env = { SE_JSON: json, SE_DATA_DIR: tmp, SE_MIN_LANGS: '1' };
     await run(process.execPath, ['scripts/extract.mjs'], env);
-    await run(process.execPath, ['scripts/build_search_index.mjs'], env);
-    await run(process.execPath, ['scripts/gen_map.mjs'], env);
-    await run(process.execPath, [ASTRO, 'build'], env);
+    if (!running) {
+      // First preview: the home page's map and the search index must exist
+      // before astro dev starts. The language page does not use them.
+      await run(process.execPath, ['scripts/build_search_index.mjs'], env);
+      await run(process.execPath, ['scripts/gen_map.mjs'], env);
+    }
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
 
+  if (running && (await collectionData()) !== dataBefore) {
+    // Wait for astro dev to save its content store. (Same data as last time:
+    // nothing to wait for, astro dev already has it.)
+    const until = Date.now() + 3000;
+    while (Date.now() < until && (await mtime(DATA_STORE)) === storeBefore) await sleep(25);
+    await sleep(50); // let the dev server see the save and clear its route cache
+  } else if (!running) {
+    await startDev().ready;
+  }
+  const extracted = Date.now();
+
   const langs = JSON.parse(await readFile(path.join(CONTENT, 'languages.json'), 'utf8'));
   const lang = langs.find((l) => l.idx === idx) || langs[0];
   const slug = lang?.identity?.slug;
-  if (!slug) throw new Error('the build produced no language page');
-  const html = await readFile(path.join(DIST, 'language', slug, 'index.html'), 'utf8');
+  if (!slug) throw new Error('extract produced no language');
+  // The page must be this language's. Retry briefly if astro dev still has
+  // the previous language (a 404 for the new slug, or another idx in the h1).
+  let r, html;
+  for (let tries = 0; ; tries++) {
+    r = await fetch(`${DEV}/language/${encodeURIComponent(slug)}/`, { signal: AbortSignal.timeout(BUILD_TIMEOUT_MS) });
+    html = await r.text();
+    if (r.ok && html.includes(`data-i18n-name="${idx}"`)) break;
+    if (tries >= 15) {
+      if (!r.ok) throw new Error(`astro dev answered HTTP ${r.status} for /language/${slug}/\n${html.slice(0, 500)}`);
+      break;
+    }
+    await sleep(200);
+  }
 
-  await mkdir(ASSETS, { recursive: true });
-  await cp(DIST, ASSETS, { recursive: true, force: true });
-
-  log(`built idx=${idx} slug=${slug} in ${Date.now() - started} ms`);
+  log(`idx=${idx} slug=${slug}: api ${fetched - started} ms, extract+reload ${extracted - fetched} ms, render ${Date.now() - extracted} ms`);
   return { html: decorate(html, slug), slug };
 }
 
-// One build at a time; the same idx asked twice while queued shares one build.
+// One preview at a time; the same idx asked twice while queued shares one run.
 let queue = Promise.resolve();
 const pending = new Map();
 function buildQueued(idx) {
@@ -144,7 +221,7 @@ function decorate(html, slug) {
   const when = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   const banner =
     `<div role="note" style="background:#fff4d6;color:#4a3500;border-bottom:2px solid #e0b84a;padding:.6rem 1rem;font:14px/1.4 system-ui,sans-serif;text-align:center">` +
-    `<strong>Preview</strong> from the live database, built ${esc(when)}. Reload to see new changes. ` +
+    `<strong>Preview</strong> from the live database, ${esc(when)}. Reload to see new changes. ` +
     `Links off this page go to the public site. <a href="${esc(`${SITE}/language/${slug}/`)}" style="color:inherit">Open the public page</a></div>`;
   return html
     .replace(/<head([^>]*)>/i, `<head$1><meta name="robots" content="noindex,nofollow">`)
@@ -157,32 +234,29 @@ function page(res, status, title, body) {
     `<body style="font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>${esc(title)}</h1>${body}</body>`);
 }
 
-// ---------- static assets ----------
+// ---------- everything else ----------
 
-const TYPES = {
-  '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.webp': 'image/webp', '.jxl': 'image/jxl', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
-};
-
-function serveAsset(req, res, urlPath) {
-  let rel;
-  try { rel = decodeURIComponent(urlPath); } catch { rel = urlPath; }
-  const file = path.join(ASSETS, path.normalize(rel));
-  const inside = file.startsWith(ASSETS + path.sep);
-  const ext = path.extname(file).toLowerCase();
-  // HTML pages (home, other languages, countries) come from the public site:
-  // the preview build only holds this one language.
-  if (!inside || ext === '' || ext === '.html' || !existsSync(file) || !statSync(file).isFile()) {
-    res.writeHead(302, { Location: SITE + urlPath + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '') });
+// Pages (paths ending in / or .html: home, other languages, countries) come
+// from the public site, because the preview holds only one language. Anything
+// else (/src/…, /@vite/…, /node_modules/…, /i18n/…, icons) is a file the
+// preview page loads from astro dev, so it is passed through.
+function serveOther(req, res, urlPath) {
+  const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  if (!dev || urlPath.endsWith('/') || urlPath.endsWith('.html')) {
+    res.writeHead(302, { Location: SITE + urlPath + query });
     return res.end();
   }
-  const longCache = rel.startsWith('/_astro/');
-  res.writeHead(200, {
-    'Content-Type': TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache',
+  const up = http.request(DEV + urlPath + query, {
+    method: req.method,
+    headers: { accept: req.headers.accept || '*/*', 'accept-encoding': req.headers['accept-encoding'] || 'identity' },
+  }, (r) => {
+    const headers = { ...r.headers };
+    delete headers.connection;
+    res.writeHead(r.statusCode || 502, headers);
+    r.pipe(res);
   });
-  createReadStream(file).pipe(res);
+  up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+  up.end();
 }
 
 // ---------- server ----------
@@ -215,7 +289,16 @@ const server = http.createServer(async (req, res) => {
   if (p === '/' || p === '/preview/') {
     return page(res, 200, 'ScriptureEarth preview', '<p>Open <code>/preview/&lt;idx&gt;/</code>, where idx is the language’s index in the database.</p>');
   }
-  return serveAsset(req, res, p);
+  return serveOther(req, res, p);
 });
 
 server.listen(PORT, () => log(`preview server on :${PORT}, dump ${redact(dumpUrl(0)).replace('idx=0', 'idx=<idx>')}, links to ${SITE}`));
+
+// Docker stops the container with SIGTERM; stop astro dev with it.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    dev?.proc.kill('SIGTERM');
+    server.close();
+    process.exit(0);
+  });
+}
