@@ -246,14 +246,31 @@ function serveOther(req, res, urlPath) {
     res.writeHead(302, { Location: SITE + urlPath + query });
     return res.end();
   }
+  // The Vite client always opens a websocket for hot reload. The preview has
+  // no hot reload and the websocket can't get through a proxy or tunnel, so
+  // remove the connect call to keep the browser console clean.
+  const isClient = urlPath === '/@vite/client';
   const up = http.request(DEV + urlPath + query, {
     method: req.method,
-    headers: { accept: req.headers.accept || '*/*', 'accept-encoding': req.headers['accept-encoding'] || 'identity' },
+    headers: { accept: req.headers.accept || '*/*', 'accept-encoding': isClient ? 'identity' : (req.headers['accept-encoding'] || 'identity') },
   }, (r) => {
     const headers = { ...r.headers };
     delete headers.connection;
-    res.writeHead(r.statusCode || 502, headers);
-    r.pipe(res);
+    if (!isClient || r.statusCode !== 200) {
+      res.writeHead(r.statusCode || 502, headers);
+      return r.pipe(res);
+    }
+    const chunks = [];
+    r.on('data', (c) => chunks.push(c));
+    r.on('end', () => {
+      const body = Buffer.from(Buffer.concat(chunks).toString('utf8')
+        .replace('transport.connect(createHMRHandler(handleMessage));', '/* preview: no hot reload */'));
+      delete headers['content-length'];
+      delete headers.etag;
+      headers['content-length'] = String(body.length);
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : body);
+    });
   });
   up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
   up.end();
