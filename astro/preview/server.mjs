@@ -107,9 +107,15 @@ function startDev() {
     '--host', '127.0.0.1', '--port', String(DEV_PORT)], {
     cwd: ROOT, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
+  // Known dev-only warnings that are not problems for the preview:
+  // src/scripts/i18n.js imports public/i18n/locales.json. A production build
+  // bundles it; in dev, Vite serves it but warns on every page load.
+  const IGNORE = [/Assets in public directory cannot be imported from JavaScript/];
   const onData = (d) => {
     const text = String(d);
-    for (const line of text.split('\n')) if (/error|warn/i.test(line)) log(`astro dev: ${line.trim()}`);
+    for (const line of text.split('\n')) {
+      if (/error|warn/i.test(line) && !IGNORE.some((re) => re.test(line))) log(`astro dev: ${line.trim()}`);
+    }
   };
   proc.stdout.on('data', onData);
   proc.stderr.on('data', onData);
