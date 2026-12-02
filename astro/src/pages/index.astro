@@ -14,14 +14,14 @@ const withListen = langs.filter((l) => l.availability.listen).length;
     <p class="lead" data-i18n="home.lead">Find Scripture to read, listen, watch, or use on your phone.</p>
     <form class="searchbig" role="search" id="hero-form">
       <span class="ic ic-search mag" aria-hidden="true"></span>
-      <input id="q" type="search" enterkeyhint="search" placeholder="Search by language, code, or country…" autocomplete="off" data-i18n-ph="search.ph" />
+      <input id="q" type="search" enterkeyhint="search" placeholder="Search by language, code, or country…" autocomplete="off" data-i18n-ph="search.ph" aria-label="Search languages" data-i18n-label="search.label" />
     </form>
     <div class="stats" id="hero-stats">
       <div class="stat"><b class="tnum">{langs.length.toLocaleString()}</b><br /><span class="ic ic-languages" aria-hidden="true"></span> <span data-i18n="stats.languagePages">language pages</span></div>
-      <div class="stat"><b class="tnum">{withRead.toLocaleString()}</b><br /><span class="ic ic-read" aria-hidden="true"></span> <span data-i18n="stats.read">to read</span></div>
-      <div class="stat"><b class="tnum">{withListen.toLocaleString()}</b><br /><span class="ic ic-listen" aria-hidden="true"></span> <span data-i18n="stats.listen">to listen</span></div>
+      <div class="stat"><b class="tnum">{withRead.toLocaleString()}</b><br /><span class="ic ic-read" aria-hidden="true"></span> <span data-i18n="stats.read">with Scripture to read</span></div>
+      <div class="stat"><b class="tnum">{withListen.toLocaleString()}</b><br /><span class="ic ic-listen" aria-hidden="true"></span> <span data-i18n="stats.listen">with Scripture to listen to</span></div>
     </div>
-    <p class="hero-more" id="browse-link"><a href="/browse/"><span data-i18n="home.browseAll">Browse all languages</span> →</a></p>
+    <p class="hero-more" id="browse-link"><a href="/browse/"><span data-i18n="home.browseAll">Browse all languages</span> <span class="fwd" aria-hidden="true">→</span></a></p>
     <div id="geo-suggest" class="geo-suggest geo-suggest-hero" hidden></div>
   </div></section>
 
@@ -38,7 +38,7 @@ const withListen = langs.filter((l) => l.availability.listen).length;
         <a class="facet" href="/browse/"><span class="ic ic-languages" aria-hidden="true"></span><span data-i18n="home.browseAll">Browse all languages</span></a>
         <a class="facet" href="/countries/"><span class="ic ic-countries" aria-hidden="true"></span><span data-i18n="map.allCountries">All countries</span></a>
       </p>
-      <button type="button" class="nr-missing" id="nr-missing"><span class="ic ic-feedback" aria-hidden="true"></span><span data-i18n="results.missing">Tell us your language is missing</span><span class="nr-arrow" aria-hidden="true">→</span></button>
+      <button type="button" class="nr-missing" id="nr-missing"><span class="ic ic-feedback" aria-hidden="true"></span><span data-i18n="results.missing">Tell us your language is missing</span><span class="fwd" aria-hidden="true">→</span></button>
     </div>
   </section>
 
@@ -64,7 +64,8 @@ const withListen = langs.filter((l) => l.availability.listen).length;
     }
     .nr-missing:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 0.2em; }
     .nr-missing[hidden] { display: none; }
-    :global([dir='rtl']) .nr-arrow { display: inline-block; transform: scaleX(-1); }
+    /* → points along the reading direction */
+    :global([dir='rtl']) .fwd { display: inline-block; transform: scaleX(-1); }
   </style>
 
   <script>import '../scripts/geo-suggest.js';</script>

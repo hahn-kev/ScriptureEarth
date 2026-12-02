@@ -5,6 +5,7 @@
   "nav.menu": "القائمة",
   "nav.help": "مساعدة",
   "nav.copyright": "حقوق الملكية الفكرية",
+  "nav.aboutSite": "حول ScriptureEarth",
   "nav.partners": "مقدمو المحتوي الكتابي وشركاء الخدمة",
   "nav.terms": "بنود وشروط",
   "nav.privacy": "سياسة الخصوصية",
@@ -12,6 +13,8 @@
   "nav.donate": "للتبرع",
   "nav.promotion": "مواد ترويجية",
   "search.ph": "ابحث حسب اللغة أو الرمز أو البلد…",
+  "search.label": "البحث عن اللغات",
+  "locale.label": "لغة الموقع",
 
   "home.eyebrow": "الكتاب المقدس بكل لغة",
   "home.h1": "اكتشف كلمة الله بلغتك.",
@@ -27,8 +30,8 @@
 
   "stats.languages": "لغة",
   "stats.languagePages": "صفحة لغة",
-  "stats.read": "للقراءة",
-  "stats.listen": "للاستماع",
+  "stats.read": "فيها الكتاب المقدس للقراءة",
+  "stats.listen": "فيها الكتاب المقدس للاستماع",
 
   "crumb.home": "الرئيسية",
   "browse.crumb": "تصفح الكل",
@@ -77,7 +80,6 @@
 
   "footer.about": "حول",
   "footer.ministry": "خدمة تابعة لـ SIL Global",
-  "footer.note": "إعادة بناء ثابتة لموقع ScriptureEarth الاستكشافي.",
   "footer.updated": "آخر تحديث",
 
   "geo.here": "تتصفح من",
