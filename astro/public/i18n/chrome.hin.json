@@ -5,6 +5,7 @@
   "nav.menu": "मेनू",
   "nav.help": "सहायता",
   "nav.copyright": "कॉपीराइट",
+  "nav.aboutSite": "ScriptureEarth के बारे में",
   "nav.partners": "सामग्री प्रदाता और साझेदार",
   "nav.terms": "नियम और शर्तें",
   "nav.privacy": "गोपनीयता नीति",
@@ -12,6 +13,8 @@
   "nav.donate": "दान करें",
   "nav.promotion": "प्रचार सामग्री",
   "search.ph": "भाषा, कोड या देश से खोजें…",
+  "search.label": "भाषाएँ खोजें",
+  "locale.label": "साइट की भाषा",
 
   "home.eyebrow": "हर भाषा में पवित्रशास्त्र",
   "home.h1": "अपनी भाषा में परमेश्वर का वचन खोजें।",
@@ -21,11 +24,18 @@
   "home.startHere": "यहाँ से शुरू करें",
   "home.seeAll": "सभी देखें",
   "results.heading": "परिणाम",
+  "search.loading": "खोज रहे हैं…",
+  "search.failed": "खोज लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "results.count.one": "{n} भाषा",
+  "results.count.other": "{n} भाषाएँ",
+  "results.none": "“{n}” के लिए कोई भाषा नहीं मिली।",
+  "results.tryHint": "कोई दूसरी वर्तनी, 3 अक्षरों का कोड या अपना देश खोजकर देखें।",
+  "results.missing": "हमें बताएँ कि आपकी भाषा यहाँ नहीं है",
 
   "stats.languages": "भाषाएँ",
   "stats.languagePages": "भाषा पृष्ठ",
-  "stats.read": "पढ़ने के लिए",
-  "stats.listen": "सुनने के लिए",
+  "stats.read": "भाषाओं में पढ़ने के लिए पवित्रशास्त्र",
+  "stats.listen": "भाषाओं में सुनने के लिए पवित्रशास्त्र",
 
   "crumb.home": "होम",
   "browse.crumb": "सभी देखें",
@@ -74,7 +84,6 @@
 
   "footer.about": "परिचय",
   "footer.ministry": "SIL Global की एक सेवकाई",
-  "footer.note": "ScriptureEarth खोज साइट का एक स्थैतिक पुनर्निर्माण।",
   "footer.updated": "अंतिम अपडेट",
 
   "geo.here": "आप यहाँ से देख रहे हैं:",

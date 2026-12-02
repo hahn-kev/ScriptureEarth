@@ -114,9 +114,24 @@ const browseLink = document.getElementById('browse-link');
 const geoSuggest = document.getElementById('geo-suggest');
 const worldMap = document.getElementById('world-map');
 const form = document.getElementById('hero-form');
+const noResults = document.getElementById('noresults');
+const nrMsg = document.getElementById('nr-msg');
+const nrGeo = document.getElementById('nr-geo');
+const geoHome = geoSuggest?.parentElement;
 if (!q || !form || !results) throw new Error('home search markup missing');
+const hero = form.closest('.hero');
+
+// "Tell us your language is missing" opens the Feedback dialog (it sends this page's
+// address, so the ?q= search travels with the message). No Feedback button, no link.
+const fbOpen = document.getElementById('fb-open');
+const nrMissing = document.getElementById('nr-missing');
+if (nrMissing) {
+  if (fbOpen) nrMissing.addEventListener('click', () => fbOpen.click());
+  else nrMissing.hidden = true;
+}
 
 let indexPromise = null;
+let indexReady = false;
 let records = [];
 // code → English name, for result cards (localized by i18n.js via data-i18n-country).
 let COUNTRIES = {};
@@ -145,6 +160,9 @@ async function buildIndex() {
   data.forEach((d) => {
     d._text = [d.nm, d.vn, ...(d.nms || []), d.where].filter(Boolean).join(' ');
     d._alt = (d.alt || []).join(' ');
+    // Name keys for rank(): main English name first, then variant, localized names, code.
+    d._nk = [d.nm, d.vn, ...(d.nms || []), d.code].filter(Boolean).map(nameKey);
+    d._ak = (d.alt || []).map(nameKey);
   });
   // Separate fields: the ISO code so a hit on it can be boosted above name/country
   // hits (typing "adj" lists Adioukrou before names starting with "adj"); alternate
@@ -152,12 +170,13 @@ async function buildIndex() {
   const engine = new MiniSearch({
     idField: 'idx',
     fields: ['_text', '_alt', 'code'],
-    storeFields: ['idx', 'slug', 'code', 'nm', 'vn', 'where', 'r', 'alt'],
+    storeFields: ['idx', 'slug', 'code', 'nm', 'vn', 'where', 'cc', 'r', 'alt', '_nk', '_ak'],
     processTerm: (term) => fold(term) || null,
     tokenize,
   });
   engine.addAll(data);
   records = data;
+  indexReady = true;
   return engine;
 }
 
@@ -166,12 +185,8 @@ async function buildIndex() {
 // for the country labels on cards, so a name the visitor reads can be typed back
 // ("Camerún", "Cameroun", "الكاميرون") without growing the index. CLDR alternates
 // cover names Intl lacks ("Costa de Marfil" where Intl says "Côte d’Ivoire").
-// Keys ignore case, accents, apostrophes and hyphens: "Cote d'Ivoire" = "Côte d’Ivoire".
+// Keys (nameKey) ignore case, accents, apostrophes and hyphens: "Cote d'Ivoire" = "Côte d’Ivoire".
 const countryMaps = new Map();
-
-function countryKey(s) {
-  return tokenize(s).map(fold).join(' ');
-}
 
 function countryCodes(term) {
   const lang = document.documentElement.lang || 'en';
@@ -179,7 +194,7 @@ function countryCodes(term) {
   if (!byName) {
     byName = new Map();
     const add = (name, code) => {
-      const k = countryKey(name);
+      const k = nameKey(name);
       if (!k) return;
       const list = byName.get(k);
       if (!list) byName.set(k, [code]);
@@ -205,7 +220,7 @@ function countryCodes(term) {
     }
     countryMaps.set(lang, byName);
   }
-  return byName.get(countryKey(term));
+  return byName.get(nameKey(term));
 }
 
 // The alternate names that contributed to a hit. MiniSearch reports the matched
@@ -218,12 +233,73 @@ function altHits(hit) {
   return (hit.alt || []).filter((name) => tokenize(name).some((tok) => terms.has(fold(tok))));
 }
 
-function setSearching(on) {
+// Name, words joined by single spaces: "Quechua, Cusco" and "quechua cusco" match.
+function nameKey(s) {
+  return tokenize(s).map(fold).join(' ');
+}
+
+// MiniSearch scores short documents highest, so "english" listed Liberian English
+// first and English tenth. Hits whose name IS the query come first: a main, variant
+// or localized name or the code (0), then an alternate name (1, e.g. the varieties
+// editors also call just "Quechua"), then main names that begin with it (2,
+// "Quechua, Cusco"). Those tiers sort by name so a long family reads as a list; the
+// rest keep MiniSearch's order.
+function rank(hits, term) {
+  const k = nameKey(term);
+  const tier = (h) => {
+    if (h._nk.includes(k)) return 0;
+    if (h._ak.includes(k)) return 1;
+    return h._nk[0].startsWith(k + ' ') ? 2 : 3;
+  };
+  return hits
+    .map((h) => ({ h, t: tier(h) }))
+    .sort((a, b) => a.t - b.t || (a.t < 3 ? a.h.nm.localeCompare(b.h.nm) : 0))
+    .map((x) => x.h);
+}
+
+// `none` is a query that found nothing: show what to try instead of a bare "0".
+function setSearching(on, none = '') {
+  hero?.classList.toggle('searching', on);
   [heroStats, browseLink, featured, worldMap].forEach((el) => { if (el) el.hidden = on; });
-  // Hide the geo hint while searching; on clear, restore it only if it is active
+  const empty = Boolean(on && none && noResults);
+  if (empty) {
+    // A fresh node each time: i18n.js caches a node's first text as its English.
+    nrMsg.innerHTML = `<span data-i18n="results.none" data-i18n-n="${esc(none)}">No language found for “${esc(none)}”.</span>`;
+  }
+  // The geo hint (your country's chips) moves into the empty state as a suggestion.
+  if (geoSuggest) (empty ? nrGeo : geoHome).append(geoSuggest);
+  // Otherwise hide it while searching; on clear, restore it only if it is active
   // (rendered and not dismissed — geo-suggest.js owns that via data-geo-shown).
-  if (geoSuggest) geoSuggest.hidden = on || geoSuggest.dataset.geoShown !== '1';
-  results.hidden = rhead.hidden = !on;
+  if (geoSuggest) geoSuggest.hidden = (on && !empty) || geoSuggest.dataset.geoShown !== '1';
+  results.hidden = rhead.hidden = !on || empty;
+  if (noResults) noResults.hidden = !empty;
+}
+
+// #rcount is a role="status" region, so screen readers hear each change. A fresh
+// span every time: i18n.js remembers a node's first (English) text as its fallback.
+function setStatus(key, english, n) {
+  const s = document.createElement('span');
+  s.setAttribute('data-i18n', key);
+  if (n != null) s.setAttribute('data-i18n-n', n);
+  s.textContent = english;
+  rcount.replaceChildren(s);
+  rhead.classList.toggle('busy', key === 'search.loading');
+  window.__seApplyI18n?.(rhead);
+}
+
+// "30 languages", in the plural form the UI language needs (chrome keys
+// results.count.<CLDR category>).
+function setCount(n) {
+  const lang = document.documentElement.lang || 'en';
+  const cat = new Intl.PluralRules(lang).select(n);
+  setStatus(`results.count.${cat}`, `${n.toLocaleString('en')} ${n === 1 ? 'language' : 'languages'}`, n.toLocaleString(lang));
+}
+
+// The index is ~220 KB: until it has loaded, say so at once instead of showing nothing.
+function showLoading() {
+  results.replaceChildren();
+  setStatus('search.loading', 'Searching…');
+  setSearching(true);
 }
 
 // Keeps other params: a shared results link opened with ?lang= stays in that locale
@@ -248,26 +324,37 @@ async function search(term) {
     syncQueryUrl('');
     return;
   }
-  const ms = await getIndex();
+  if (!indexReady) showLoading();
+  let ms;
+  try {
+    ms = await getIndex();
+  } catch (e) {
+    console.error(e);
+    if (seq === searchSeq) setStatus('search.failed', 'Search could not load. Check your connection and try again.');
+    return;
+  }
   // Queries typed while the index was loading all resume here; only the newest renders.
   if (seq !== searchSeq) return;
   const codes = countryCodes(t);
   const hits = codes?.length
     ? records.filter((d) => (d.cc || []).some((c) => codes.includes(c))).sort((a, b) => a.nm.localeCompare(b.nm))
-    : ms.search(t, { prefix: true, fuzzy: 0.2, combineWith: 'AND', boost: { code: ISO_BOOST } }).slice(0, 300)
+    : rank(ms.search(t, { prefix: true, fuzzy: 0.2, combineWith: 'AND', boost: { code: ISO_BOOST } }), t).slice(0, 300)
         .map((h) => ({ ...h, altHit: altHits(h) }));
   results.innerHTML = hits.map(card).join('');
-  rcount.textContent = hits.length;
-  setSearching(true);
-  window.__seApplyI18n?.(results);
+  setCount(hits.length);
+  setSearching(true, hits.length ? '' : t);
+  window.__seApplyI18n?.(hits.length ? results : noResults);
   syncQueryUrl(t);
 }
 
 let debounce;
 q.addEventListener('input', () => {
   clearTimeout(debounce);
+  if (!indexReady && q.value.trim()) showLoading();
   debounce = setTimeout(() => search(q.value.trim()), 120);
 });
+// Start the download when the box is focused, so it is usually done by the first keystroke.
+q.addEventListener('focus', () => getIndex().catch(() => {}), { once: true });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   search(q.value.trim());

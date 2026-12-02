@@ -5,6 +5,7 @@
   "nav.menu": "Menu",
   "nav.help": "Bantuan",
   "nav.copyright": "Hak Cipta",
+  "nav.aboutSite": "Tentang ScriptureEarth",
   "nav.partners": "Penyedia konten dan mitra",
   "nav.terms": "Syarat dan Ketentuan",
   "nav.privacy": "Kebijakan Privasi",
@@ -12,6 +13,8 @@
   "nav.donate": "Donasi",
   "nav.promotion": "Materi Promosi",
   "search.ph": "Cari berdasarkan bahasa, kode, atau negara…",
+  "search.label": "Cari bahasa",
+  "locale.label": "Bahasa situs",
 
   "home.eyebrow": "Kitab Suci dalam setiap bahasa",
   "home.h1": "Temukan Firman Tuhan dalam bahasa Anda.",
@@ -21,11 +24,17 @@
   "home.startHere": "Mulai di sini",
   "home.seeAll": "Lihat semua",
   "results.heading": "Hasil",
+  "search.loading": "Mencari…",
+  "search.failed": "Pencarian tidak dapat dimuat. Periksa koneksi Anda dan coba lagi.",
+  "results.count.other": "{n} bahasa",
+  "results.none": "Tidak ada bahasa yang ditemukan untuk “{n}”.",
+  "results.tryHint": "Coba ejaan lain, kode 3 huruf, atau negara Anda.",
+  "results.missing": "Beri tahu kami bahwa bahasa Anda belum ada",
 
   "stats.languages": "bahasa",
   "stats.languagePages": "halaman bahasa",
-  "stats.read": "untuk dibaca",
-  "stats.listen": "untuk didengarkan",
+  "stats.read": "dengan Kitab Suci untuk dibaca",
+  "stats.listen": "dengan Kitab Suci untuk didengarkan",
 
   "crumb.home": "Beranda",
   "browse.crumb": "Jelajahi semua",
@@ -74,7 +83,6 @@
 
   "footer.about": "Tentang",
   "footer.ministry": "Pelayanan dari SIL Global",
-  "footer.note": "Versi statis dari situs penemuan ScriptureEarth.",
   "footer.updated": "Terakhir diperbarui",
 
   "geo.here": "Anda mengakses dari",

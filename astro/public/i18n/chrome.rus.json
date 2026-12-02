@@ -5,6 +5,7 @@
   "nav.menu": "Меню",
   "nav.help": "Помощь",
   "nav.copyright": "Авторские права",
+  "nav.aboutSite": "О ScriptureEarth",
   "nav.partners": "Поставщики контента и партнеры",
   "nav.terms": "Соглашения",
   "nav.privacy": "политика конфиденциальности",
@@ -12,6 +13,8 @@
   "nav.donate": "Пожертвовать",
   "nav.promotion": "Рекламные материалы",
   "search.ph": "Поиск по языку, коду или стране…",
+  "search.label": "Поиск языков",
+  "locale.label": "Язык сайта",
 
   "home.eyebrow": "Священное Писание на всех языках",
   "home.h1": "Найдите Слово Божье на вашем языке.",
@@ -21,11 +24,20 @@
   "home.startHere": "Начните здесь",
   "home.seeAll": "Смотреть все",
   "results.heading": "Результаты",
+  "search.loading": "Поиск…",
+  "search.failed": "Не удалось загрузить поиск. Проверьте подключение и попробуйте снова.",
+  "results.count.one": "{n} язык",
+  "results.count.few": "{n} языка",
+  "results.count.many": "{n} языков",
+  "results.count.other": "{n} языка",
+  "results.none": "Язык «{n}» не найден.",
+  "results.tryHint": "Попробуйте другое написание, код из 3 букв или свою страну.",
+  "results.missing": "Сообщите нам, что вашего языка нет",
 
   "stats.languages": "языков",
   "stats.languagePages": "страниц языков",
-  "stats.read": "для чтения",
-  "stats.listen": "для прослушивания",
+  "stats.read": "с Писанием для чтения",
+  "stats.listen": "с Писанием для прослушивания",
 
   "crumb.home": "Главная",
   "browse.crumb": "Все языки",
@@ -74,7 +86,6 @@
 
   "footer.about": "О проекте",
   "footer.ministry": "Служение SIL Global",
-  "footer.note": "Статическая перестройка сайта ScriptureEarth.",
   "footer.updated": "Последнее обновление",
 
   "geo.here": "Вы из",

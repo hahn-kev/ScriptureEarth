@@ -5,6 +5,7 @@
   "nav.menu": "Menu",
   "nav.help": "Help",
   "nav.copyright": "Copyright",
+  "nav.aboutSite": "About ScriptureEarth",
   "nav.partners": "Content providers and partners",
   "nav.terms": "Terms and Conditions",
   "nav.privacy": "Privacy Policy",
@@ -12,6 +13,8 @@
   "nav.donate": "Donate",
   "nav.promotion": "Promotion Materials",
   "search.ph": "Search by language, code, or country…",
+  "search.label": "Search languages",
+  "locale.label": "Site language",
 
   "home.eyebrow": "Scripture in every language",
   "home.h1": "Find God’s Word in your language.",
@@ -21,11 +24,18 @@
   "home.startHere": "Start here",
   "home.seeAll": "See all",
   "results.heading": "Results",
+  "search.loading": "Searching…",
+  "search.failed": "Search could not load. Check your connection and try again.",
+  "results.count.one": "{n} language",
+  "results.count.other": "{n} languages",
+  "results.none": "No language found for “{n}”.",
+  "results.tryHint": "Try another spelling, a 3-letter code, or your country.",
+  "results.missing": "Tell us your language is missing",
 
   "stats.languages": "languages",
   "stats.languagePages": "language pages",
-  "stats.read": "to read",
-  "stats.listen": "to listen",
+  "stats.read": "with Scripture to read",
+  "stats.listen": "with Scripture to listen to",
 
   "crumb.home": "Home",
   "browse.crumb": "Browse all",
@@ -74,7 +84,6 @@
 
   "footer.about": "About",
   "footer.ministry": "A ministry of SIL Global",
-  "footer.note": "A static rebuild of the ScriptureEarth discovery site.",
   "footer.updated": "Last updated",
 
   "geo.here": "Browsing from",

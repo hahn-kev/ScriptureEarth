@@ -5,6 +5,7 @@
   "nav.menu": "Menu",
   "nav.help": "Ajuda",
   "nav.copyright": "Direitos autorais",
+  "nav.aboutSite": "Sobre o ScriptureEarth",
   "nav.partners": "Provedores de conteúdo e parceiros",
   "nav.terms": "Termos e Condições",
   "nav.privacy": "Política de Privacidade",
@@ -12,6 +13,8 @@
   "nav.donate": "Doações",
   "nav.promotion": "Materiais de Promoção",
   "search.ph": "Pesquise por idioma, código ou país…",
+  "search.label": "Pesquisar idiomas",
+  "locale.label": "Idioma do site",
 
   "home.eyebrow": "As Escrituras em todos os idiomas",
   "home.h1": "Encontre a Palavra de Deus no seu idioma.",
@@ -21,11 +24,19 @@
   "home.startHere": "Comece aqui",
   "home.seeAll": "Ver tudo",
   "results.heading": "Resultados",
+  "search.loading": "Pesquisando…",
+  "search.failed": "Não foi possível carregar a pesquisa. Verifique sua conexão e tente novamente.",
+  "results.count.one": "{n} idioma",
+  "results.count.many": "{n} idiomas",
+  "results.count.other": "{n} idiomas",
+  "results.none": "Nenhum idioma encontrado para “{n}”.",
+  "results.tryHint": "Tente outra grafia, um código de 3 letras ou o seu país.",
+  "results.missing": "Avise-nos que o seu idioma está faltando",
 
   "stats.languages": "idiomas",
   "stats.languagePages": "páginas de idiomas",
-  "stats.read": "para ler",
-  "stats.listen": "para ouvir",
+  "stats.read": "com Escrituras para ler",
+  "stats.listen": "com Escrituras para ouvir",
 
   "crumb.home": "Início",
   "browse.crumb": "Ver tudo",
@@ -74,7 +85,6 @@
 
   "footer.about": "Sobre",
   "footer.ministry": "Um ministério da SIL Global",
-  "footer.note": "Uma reconstrução estática do site de descoberta do ScriptureEarth.",
   "footer.updated": "Última atualização",
 
   "geo.here": "Navegando de",
