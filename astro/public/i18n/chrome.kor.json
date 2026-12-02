@@ -5,6 +5,7 @@
   "nav.menu": "메뉴",
   "nav.help": "도움",
   "nav.copyright": "저작권",
+  "nav.aboutSite": "ScriptureEarth 소개",
   "nav.partners": "콘텐츠 제공자 및 협력단체",
   "nav.terms": "이용약관",
   "nav.privacy": "개인 정보 보호 정책",
@@ -12,6 +13,8 @@
   "nav.donate": "후원",
   "nav.promotion": "홍보자료",
   "search.ph": "언어, 코드 또는 국가로 검색…",
+  "search.label": "언어 검색",
+  "locale.label": "사이트 언어",
 
   "home.eyebrow": "모든 언어로 만나는 성경",
   "home.h1": "당신의 언어로 하나님의 말씀을 찾으세요.",
@@ -24,11 +27,14 @@
   "search.loading": "검색 중…",
   "search.failed": "검색을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "results.count.other": "언어 {n}개",
+  "results.none": "‘{n}’에 해당하는 언어가 없습니다.",
+  "results.tryHint": "다른 철자, 3글자 코드 또는 국가 이름으로 검색해 보세요.",
+  "results.missing": "찾는 언어가 없다고 알려 주세요",
 
   "stats.languages": "개 언어",
   "stats.languagePages": "개 언어 페이지",
-  "stats.read": "읽기 자료",
-  "stats.listen": "듣기 자료",
+  "stats.read": "개 언어로 성경 읽기",
+  "stats.listen": "개 언어로 성경 듣기",
 
   "crumb.home": "홈",
   "browse.crumb": "전체 둘러보기",
@@ -77,7 +83,6 @@
 
   "footer.about": "소개",
   "footer.ministry": "SIL Global의 사역",
-  "footer.note": "ScriptureEarth 탐색 사이트의 정적 재구축 버전입니다.",
   "footer.updated": "마지막 업데이트",
 
   "geo.here": "접속 위치:",

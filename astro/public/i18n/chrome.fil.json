@@ -5,6 +5,7 @@
   "nav.menu": "Menu",
   "nav.help": "Tulong",
   "nav.copyright": "Karapatang-ari",
+  "nav.aboutSite": "Tungkol sa ScriptureEarth",
   "nav.partners": "Mga tagapagbigay ng nilalaman at mga katuwang",
   "nav.terms": "Mga Tuntunin at Kundisyon",
   "nav.privacy": "Patakaran sa Privacy",
@@ -12,6 +13,8 @@
   "nav.donate": "Mag-abuloy",
   "nav.promotion": "Mga Materyales na Pang-promosyon",
   "search.ph": "Maghanap ayon sa wika, code, o bansa…",
+  "search.label": "Maghanap ng wika",
+  "locale.label": "Wika ng site",
 
   "home.eyebrow": "Kasulatan sa bawat wika",
   "home.h1": "Hanapin ang Salita ng Diyos sa iyong wika.",
@@ -25,11 +28,14 @@
   "search.failed": "Hindi ma-load ang paghahanap. Tingnan ang iyong koneksyon at subukang muli.",
   "results.count.one": "{n} wika",
   "results.count.other": "{n} wika",
+  "results.none": "Walang nakitang wika para sa “{n}”.",
+  "results.tryHint": "Subukan ang ibang baybay, isang code na may 3 titik, o ang iyong bansa.",
+  "results.missing": "Sabihin sa amin na wala ang iyong wika",
 
   "stats.languages": "mga wika",
   "stats.languagePages": "mga pahina ng wika",
-  "stats.read": "mababasa",
-  "stats.listen": "mapapakinggan",
+  "stats.read": "na may Kasulatang mababasa",
+  "stats.listen": "na may Kasulatang mapapakinggan",
 
   "crumb.home": "Tahanan",
   "browse.crumb": "I-browse lahat",
@@ -78,7 +84,6 @@
 
   "footer.about": "Tungkol",
   "footer.ministry": "Isang ministeryo ng SIL Global",
-  "footer.note": "Isang static na muling pagbuo ng ScriptureEarth discovery site.",
   "footer.updated": "Huling na-update",
 
   "geo.here": "Nagba-browse mula sa",

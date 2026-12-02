@@ -14,14 +14,14 @@ const withListen = langs.filter((l) => l.availability.listen).length;
     <p class="lead" data-i18n="home.lead">Find Scripture to read, listen, watch, or use on your phone.</p>
     <form class="searchbig" role="search" id="hero-form">
       <span class="ic ic-search mag" aria-hidden="true"></span>
-      <input id="q" type="search" enterkeyhint="search" placeholder="Search by language, code, or country…" autocomplete="off" data-i18n-ph="search.ph" />
+      <input id="q" type="search" enterkeyhint="search" placeholder="Search by language, code, or country…" autocomplete="off" data-i18n-ph="search.ph" aria-label="Search languages" data-i18n-label="search.label" />
     </form>
     <div class="stats" id="hero-stats">
       <div class="stat"><b class="tnum">{langs.length.toLocaleString()}</b><br /><span class="ic ic-languages" aria-hidden="true"></span> <span data-i18n="stats.languagePages">language pages</span></div>
-      <div class="stat"><b class="tnum">{withRead.toLocaleString()}</b><br /><span class="ic ic-read" aria-hidden="true"></span> <span data-i18n="stats.read">to read</span></div>
-      <div class="stat"><b class="tnum">{withListen.toLocaleString()}</b><br /><span class="ic ic-listen" aria-hidden="true"></span> <span data-i18n="stats.listen">to listen</span></div>
+      <div class="stat"><b class="tnum">{withRead.toLocaleString()}</b><br /><span class="ic ic-read" aria-hidden="true"></span> <span data-i18n="stats.read">with Scripture to read</span></div>
+      <div class="stat"><b class="tnum">{withListen.toLocaleString()}</b><br /><span class="ic ic-listen" aria-hidden="true"></span> <span data-i18n="stats.listen">with Scripture to listen to</span></div>
     </div>
-    <p class="hero-more" id="browse-link"><a href="/browse/"><span data-i18n="home.browseAll">Browse all languages</span> →</a></p>
+    <p class="hero-more" id="browse-link"><a href="/browse/"><span data-i18n="home.browseAll">Browse all languages</span> <span class="fwd" aria-hidden="true">→</span></a></p>
     <div id="geo-suggest" class="geo-suggest geo-suggest-hero" hidden></div>
   </div></section>
 
@@ -30,7 +30,43 @@ const withListen = langs.filter((l) => l.availability.listen).length;
   <section class="block shell">
     <div class="sec-head" id="rhead" hidden><div><p class="eyebrow" data-i18n="results.heading">Results</p><h2><span id="rcount" role="status"></span></h2></div></div>
     <div class="lang-grid" id="results" hidden></div>
+    <div class="noresults" id="noresults" hidden>
+      <h2 id="nr-msg"></h2>
+      <p class="nr-hint" data-i18n="results.tryHint">Try another spelling, a 3-letter code, or your country.</p>
+      <div id="nr-geo"></div>
+      <p class="nr-links">
+        <a class="facet" href="/browse/"><span class="ic ic-languages" aria-hidden="true"></span><span data-i18n="home.browseAll">Browse all languages</span></a>
+        <a class="facet" href="/countries/"><span class="ic ic-countries" aria-hidden="true"></span><span data-i18n="map.allCountries">All countries</span></a>
+      </p>
+      <button type="button" class="nr-missing" id="nr-missing"><span class="ic ic-feedback" aria-hidden="true"></span><span data-i18n="results.missing">Tell us your language is missing</span><span class="fwd" aria-hidden="true">→</span></button>
+    </div>
   </section>
+
+  <style>
+    .noresults { max-width: 560px; }
+    .noresults h2 { font-size: var(--t-h3); overflow-wrap: anywhere; }
+    .nr-hint { color: var(--muted); margin: var(--s2) 0 0; }
+    .nr-links { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s5) 0 0; }
+    .nr-links .facet { padding: 0.5rem 0.9rem; }
+    .nr-links .ic, .nr-missing .ic { font-size: 1.2rem; }
+    .nr-missing {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s2);
+      margin-top: var(--s5);
+      padding: var(--s1) 0;
+      border: 0;
+      background: none;
+      font: 600 var(--t-body) / 1.3 var(--font);
+      color: var(--accent);
+      text-align: start;
+      cursor: pointer;
+    }
+    .nr-missing:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+    .nr-missing[hidden] { display: none; }
+    /* → points along the reading direction */
+    :global([dir='rtl']) .fwd { display: inline-block; transform: scaleX(-1); }
+  </style>
 
   <script>import '../scripts/geo-suggest.js';</script>
   <script>import '../scripts/search.js';</script>
