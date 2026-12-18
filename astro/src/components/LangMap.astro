@@ -1,0 +1,431 @@
+---
+// Language-page map: where this language is spoken, with languages of the same family
+// and of the same country that have Scripture. Replaces the legacy site's Map tab.
+//
+// Nothing loads until the visitor asks: the page ships this card and a ~2 KB script.
+// "Show map" (or the side-nav "Map" link) pulls in Leaflet + its CSS as a lazy chunk
+// (src/scripts/lang-map-view.js), OpenStreetMap tiles, and the point layers from
+// /map-data/ (src/pages/map-data/[kind]/[key].json.ts). Without JS the button is a
+// plain link to the spot on openstreetmap.org.
+//
+// Locations are Glottolog's (scripts/data/glottolog.json → `geo` in languages.json).
+// Its CSS lives here, not site.css, so only language pages download it.
+const { d } = Astro.props;
+const g = d.geo;
+const name = d.names.localized.eng;
+const osm = `https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lng}#map=7/${g.lat}/${g.lng}`;
+const hasFamily = Boolean(g.family);
+const hasCountry = d.countries.length > 0;
+---
+<section
+  class="res-group lang-map"
+  id="map"
+  aria-labelledby="lm-heading"
+  data-lat={g.lat}
+  data-lng={g.lng}
+  data-family={g.family}
+  data-countries={d.countries.map((c: any) => c.code).join(' ')}
+  data-idx={d.idx}
+>
+  <div class="rg-head">
+    <span class="ic ic-map" aria-hidden="true"></span>
+    <h3 id="lm-heading" data-i18n="lmap.where">Where it’s spoken</h3>
+    <button type="button" class="lm-fs" id="lm-fs" hidden aria-label="Full screen" data-i18n-label="lmap.fullscreen">
+      <span class="ic ic-fullscreen" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div class="lm-intro" id="lm-intro">
+    <p data-i18n="lmap.intro">See where this language is spoken, and nearby languages with Scripture.</p>
+    <a class="lm-open" id="lm-open" href={osm} target="_blank" rel="noopener noreferrer" aria-controls="lm-stage">
+      <span data-i18n="lmap.show">Show map</span>
+    </a>
+  </div>
+  <div class="lm-stage" id="lm-stage" hidden>
+    <div class="lm-map" id="lm-map" dir="ltr"></div>
+    <div class="lm-status" id="lm-status" role="status" aria-live="polite">
+      <p class="lm-loading" data-i18n="lmap.loading">Loading map…</p>
+      <p class="lm-error" hidden>
+        <span data-i18n="lmap.failed">The map could not load. Check your connection and try again.</span>
+        <button type="button" class="lm-retry" id="lm-retry"><span class="ic ic-retry" aria-hidden="true"></span><span data-i18n="lmap.retry">Try again</span></button>
+      </p>
+    </div>
+    <div class="lm-layers" role="group" aria-label="Show on the map" data-i18n-label="lmap.layers">
+      <span class="lm-key lm-k-self"><i aria-hidden="true"></i><span data-i18n-name={String(d.idx)}>{name}</span></span>
+      {hasFamily && (
+        <button type="button" class="lm-key lm-k-family" data-layer="f" aria-pressed="true">
+          <i aria-hidden="true"></i><span data-i18n="lmap.sameFamily">Same family</span><span class="lm-sub">{g.family_name}</span><span class="lm-n tnum"></span>
+        </button>
+      )}
+      {hasCountry && (
+        <button type="button" class="lm-key lm-k-country" data-layer="c" aria-pressed={hasFamily ? 'false' : 'true'}>
+          <i aria-hidden="true"></i><span data-i18n="lmap.sameCountry">Same country</span><span class="lm-sub">{d.countries.map((c: any, i: number) => (<>{i > 0 && ', '}<span data-i18n-country={c.code}>{c.name_eng}</span></>))}</span><span class="lm-n tnum"></span>
+        </button>
+      )}
+      <label class="lm-basemap" id="lm-basemap" hidden><span>Map style</span><select></select></label>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/lang-map.js';
+</script>
+
+<style is:global>
+  /* Marker colours: this language takes the home map's highlight orange; the same-family
+     layer the site blue; the same-country layer the home map's light bucket blue. */
+  .lang-map {
+    --lm-self: var(--sil-orange);
+    --lm-family: var(--sil-blue);
+    --lm-country: #7fb6e4;
+    --lm-country-edge: #2f7fc4;
+    scroll-margin-top: 5rem;
+  }
+  .lang-map .rg-head .ic-map {
+    font-size: 1.35rem;
+  }
+  .lm-fs {
+    margin-inline-start: auto;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--heading);
+    font-size: 1.15rem;
+    cursor: pointer;
+  }
+  .lm-fs:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .lm-intro {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s4) var(--s5);
+  }
+  .lm-intro p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .lm-open {
+    margin-inline-start: auto;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--pill);
+    background: var(--cta);
+    color: var(--cta-text);
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background-color 0.15s var(--ease);
+  }
+  .lm-open:hover {
+    background: var(--accent-hover);
+    color: var(--cta-text);
+  }
+  .lm-open:focus-visible,
+  .lm-fs:focus-visible,
+  .lm-key:focus-visible,
+  .lm-retry:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .lang-map.is-open .lm-intro {
+    display: none;
+  }
+
+  /* --- stage: map + status overlay + layer keys --- */
+  .lm-stage {
+    position: relative;
+    background: var(--surface);
+  }
+  .lm-map {
+    block-size: clamp(320px, 62vh, 520px);
+    background: #e8eef3;
+    z-index: 0; /* keep Leaflet's panes under the sticky header */
+  }
+  .lm-status {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: clamp(320px, 62vh, 520px);
+    display: grid;
+    place-items: center;
+    padding: var(--s5);
+    text-align: center;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .lm-status[hidden] {
+    display: none;
+  }
+  .lm-status p {
+    margin: 0;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    color: var(--muted);
+    font-size: 0.9rem;
+    pointer-events: auto;
+  }
+  .lm-status .lm-error {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+    max-inline-size: 30rem;
+    color: var(--text);
+  }
+  .lm-status .lm-error[hidden],
+  .lm-status .lm-loading[hidden] {
+    display: none;
+  }
+  .lm-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--pill);
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .lm-retry:hover {
+    background: var(--tint);
+  }
+  .lm-layers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    padding: var(--s3) var(--s5) var(--s4);
+    border-top: 1px solid var(--border);
+  }
+  .lm-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 2.25rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--pill);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.86rem;
+    line-height: 1.3;
+    text-align: start;
+  }
+  .lm-key i {
+    flex: 0 0 auto;
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 48, 73, 0.18);
+  }
+  .lm-k-self {
+    padding-inline-start: 0.25rem;
+    font-weight: 600;
+    color: var(--heading);
+  }
+  .lm-k-self i { background: var(--lm-self); }
+  .lm-k-family i { background: var(--lm-family); }
+  .lm-k-country i { background: var(--lm-country); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--lm-country-edge); }
+  button.lm-key {
+    border-color: var(--border);
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
+  }
+  button.lm-key:hover {
+    border-color: var(--accent);
+  }
+  button.lm-key[aria-pressed='true'] {
+    background: var(--tint);
+    border-color: #b9d3ea;
+  }
+  button.lm-key[aria-pressed='false'] {
+    color: var(--muted);
+  }
+  button.lm-key[aria-pressed='false'] i {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--muted);
+  }
+  .lm-sub {
+    color: var(--muted);
+  }
+  .lm-sub::before {
+    content: '·';
+    margin-inline-end: 0.45rem;
+  }
+  .lm-n:not(:empty) {
+    min-inline-size: 1.5rem;
+    padding: 0 0.4rem;
+    border-radius: var(--pill);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-align: center;
+  }
+
+  /* --- full screen: the card fills the screen, map takes the rest --- */
+  .lang-map:fullscreen {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+  }
+  .lang-map:fullscreen .lm-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .lang-map:fullscreen .lm-map,
+  .lang-map:fullscreen .lm-status {
+    flex: 1;
+    block-size: auto;
+  }
+  .lang-map:fullscreen .lm-status {
+    inset: 0 0 4rem;
+  }
+
+  /* --- Leaflet skin: calm the OSM tiles so the markers lead; site type + radii --- */
+  /* Tile filters are set per basemap in src/scripts/lang-map-basemaps.js. */
+  /* PROTOTYPE basemap picker (shown to everyone while comparing). */
+  .lm-basemap {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .lm-basemap[hidden] {
+    display: none;
+  }
+  .lm-basemap select {
+    max-inline-size: 16rem;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+  .lm-map.leaflet-container {
+    font-family: var(--font);
+    font-size: 0.86rem;
+  }
+  .lm-map .leaflet-bar {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+  }
+  .lm-map .leaflet-bar a {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+    line-height: 2.1rem;
+    color: var(--heading);
+  }
+  .lm-map .leaflet-bar a:first-child {
+    border-start-start-radius: var(--radius-sm);
+    border-start-end-radius: var(--radius-sm);
+  }
+  .lm-map .leaflet-bar a:last-child {
+    border-end-start-radius: var(--radius-sm);
+    border-end-end-radius: var(--radius-sm);
+  }
+  .lm-map .leaflet-control-attribution {
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .lm-map .leaflet-control-attribution a {
+    color: var(--accent-2-text);
+  }
+  .lm-map .leaflet-popup-content-wrapper {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+  }
+  .lm-map .leaflet-popup-content {
+    margin: 0.7rem 0.9rem;
+    line-height: 1.45;
+  }
+  .lm-pop {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-block-size: 14rem;
+    overflow: auto;
+  }
+  .lm-pop a {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .lm-pop a:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+  }
+  /* This language's label: a quiet tag, not a balloon. */
+  .lm-map .leaflet-tooltip.lm-self-tip {
+    padding: 0.2rem 0.55rem;
+    border: 0;
+    border-radius: var(--pill);
+    background: var(--sil-navy);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.82rem;
+    box-shadow: var(--shadow-md);
+  }
+  .lm-map .leaflet-tooltip.lm-self-tip::before {
+    border-top-color: var(--sil-navy);
+  }
+  /* One authored moment: the language's marker sends out a single ripple when the
+     map first opens. */
+  .lm-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lm-ripple 1.4s var(--ease) 0.25s both;
+  }
+  @keyframes lm-ripple {
+    from { transform: scale(0.4); opacity: 0.55; }
+    to { transform: scale(3.2); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-ripple { animation: none; opacity: 0; }
+  }
+
+  @media (max-width: 760px) {
+    .lm-intro {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--s3);
+    }
+    .lm-open {
+      margin-inline-start: 0;
+      justify-content: center;
+    }
+    .lm-map,
+    .lm-status {
+      block-size: clamp(280px, 58vh, 440px);
+    }
+    .lm-layers {
+      padding-inline: var(--s4);
+    }
+  }
+</style>

@@ -251,5 +251,18 @@
   "feedback.badEmail": "이메일 주소를 확인해 주세요.",
   "feedback.send": "보내기",
   "feedback.thanks": "감사합니다! 모든 메시지를 읽고 있습니다.",
-  "feedback.failed": "죄송합니다. 메시지를 보내지 못했습니다. 이메일로 보내 주세요:"
+  "feedback.failed": "죄송합니다. 메시지를 보내지 못했습니다. 이메일로 보내 주세요:",
+
+  "lmap.toc": "지도",
+  "lmap.where": "사용 지역",
+  "lmap.intro": "이 언어가 사용되는 지역과 성경이 있는 주변 언어를 확인하세요.",
+  "lmap.show": "지도 보기",
+  "lmap.loading": "지도를 불러오는 중…",
+  "lmap.failed": "지도를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "lmap.retry": "다시 시도",
+  "lmap.sameFamily": "같은 어족",
+  "lmap.sameCountry": "같은 나라",
+  "lmap.layers": "지도에 표시",
+  "lmap.fullscreen": "전체 화면",
+  "lmap.exitFullscreen": "전체 화면 종료"
 }
