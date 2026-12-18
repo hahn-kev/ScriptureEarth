@@ -253,5 +253,18 @@
   "feedback.badEmail": "Por favor, revisa la dirección de correo.",
   "feedback.send": "Enviar",
   "feedback.thanks": "¡Gracias! Leemos todos los mensajes.",
-  "feedback.failed": "Lo sentimos, no pudimos enviar tu mensaje. Envíanoslo por correo:"
+  "feedback.failed": "Lo sentimos, no pudimos enviar tu mensaje. Envíanoslo por correo:",
+
+  "lmap.toc": "Mapa",
+  "lmap.where": "Dónde se habla",
+  "lmap.intro": "Mira dónde se habla este idioma y los idiomas cercanos con Escrituras.",
+  "lmap.show": "Ver mapa",
+  "lmap.loading": "Cargando el mapa…",
+  "lmap.failed": "No se pudo cargar el mapa. Revisa tu conexión e inténtalo de nuevo.",
+  "lmap.retry": "Reintentar",
+  "lmap.sameFamily": "Misma familia",
+  "lmap.sameCountry": "Mismo país",
+  "lmap.layers": "Mostrar en el mapa",
+  "lmap.fullscreen": "Pantalla completa",
+  "lmap.exitFullscreen": "Salir de pantalla completa"
 }

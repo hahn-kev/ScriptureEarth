@@ -252,5 +252,18 @@
   "feedback.badEmail": "Tafadhali kagua anwani ya barua pepe.",
   "feedback.send": "Tuma",
   "feedback.thanks": "Asante! Tunasoma kila ujumbe.",
-  "feedback.failed": "Samahani, hatukuweza kutuma ujumbe wako. Tafadhali tutumie kwa barua pepe:"
+  "feedback.failed": "Samahani, hatukuweza kutuma ujumbe wako. Tafadhali tutumie kwa barua pepe:",
+
+  "lmap.toc": "Ramani",
+  "lmap.where": "Inapozungumzwa",
+  "lmap.intro": "Ona mahali lugha hii inapozungumzwa, na lugha za karibu zenye Maandiko.",
+  "lmap.show": "Onyesha ramani",
+  "lmap.loading": "Inapakia ramani…",
+  "lmap.failed": "Ramani haikuweza kupakia. Angalia muunganisho wako kisha ujaribu tena.",
+  "lmap.retry": "Jaribu tena",
+  "lmap.sameFamily": "Familia moja",
+  "lmap.sameCountry": "Nchi moja",
+  "lmap.layers": "Onyesha kwenye ramani",
+  "lmap.fullscreen": "Skrini nzima",
+  "lmap.exitFullscreen": "Toka kwenye skrini nzima"
 }

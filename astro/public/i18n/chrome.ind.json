@@ -251,5 +251,18 @@
   "feedback.badEmail": "Silakan periksa alamat email.",
   "feedback.send": "Kirim",
   "feedback.thanks": "Terima kasih! Kami membaca setiap pesan.",
-  "feedback.failed": "Maaf, pesan Anda tidak dapat dikirim. Silakan kirim lewat email ke:"
+  "feedback.failed": "Maaf, pesan Anda tidak dapat dikirim. Silakan kirim lewat email ke:",
+
+  "lmap.toc": "Peta",
+  "lmap.where": "Tempat bahasa ini dituturkan",
+  "lmap.intro": "Lihat di mana bahasa ini dituturkan, dan bahasa-bahasa di dekatnya yang memiliki Alkitab.",
+  "lmap.show": "Tampilkan peta",
+  "lmap.loading": "Memuat peta…",
+  "lmap.failed": "Peta tidak dapat dimuat. Periksa koneksi Anda dan coba lagi.",
+  "lmap.retry": "Coba lagi",
+  "lmap.sameFamily": "Rumpun yang sama",
+  "lmap.sameCountry": "Negara yang sama",
+  "lmap.layers": "Tampilkan di peta",
+  "lmap.fullscreen": "Layar penuh",
+  "lmap.exitFullscreen": "Keluar dari layar penuh"
 }

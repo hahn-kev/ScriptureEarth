@@ -252,5 +252,18 @@
   "feedback.badEmail": "Please check the email address.",
   "feedback.send": "Send",
   "feedback.thanks": "Thank you! We read every message.",
-  "feedback.failed": "Sorry, we could not send your message. Please email it to us:"
+  "feedback.failed": "Sorry, we could not send your message. Please email it to us:",
+
+  "lmap.toc": "Map",
+  "lmap.where": "Where it’s spoken",
+  "lmap.intro": "See where this language is spoken, and nearby languages with Scripture.",
+  "lmap.show": "Show map",
+  "lmap.loading": "Loading map…",
+  "lmap.failed": "The map could not load. Check your connection and try again.",
+  "lmap.retry": "Try again",
+  "lmap.sameFamily": "Same family",
+  "lmap.sameCountry": "Same country",
+  "lmap.layers": "Show on the map",
+  "lmap.fullscreen": "Full screen",
+  "lmap.exitFullscreen": "Exit full screen"
 }
