@@ -28,6 +28,11 @@ export const ICONS = {
   download: 'fluent:arrow-download-24-regular',
   play: 'fluent:play-24-filled',
   open: 'fluent:open-24-regular',
+  fullscreen: 'fluent:full-screen-maximize-24-regular',
+  fullscreenExit: 'fluent:full-screen-minimize-24-regular',
+  retry: 'fluent:arrow-clockwise-24-regular',
+  // language-page map (src/components/LangMap.astro)
+  map: 'location-ripple-24',
   // resource-row format badges (see badge() in src/lib/ui.ts)
   web: 'link-24',
   pdf: 'document-text-24',

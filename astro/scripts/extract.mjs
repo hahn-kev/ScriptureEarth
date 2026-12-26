@@ -21,6 +21,15 @@ const SRC = process.env.SE_JSON || DATA.json;
 const OUT = path.join(HERE, '..', 'content');
 const ASSET_BASE = 'https://scriptureearth.org';
 const PLAYLIST_CACHE = DATA.playlistCache;
+// Language locations + families (Glottolog, committed; see scripts/gen_glottolog.mjs).
+const GLOTTOLOG = JSON.parse(readFileSync(path.join(HERE, 'data', 'glottolog.json'), 'utf8'));
+// { lat, lng, family?, family_name? } for the language-page map, or null (macrolanguage
+// codes like zho/fas and the qqq placeholder have no Glottolog point).
+const geoOf = (iso) => {
+  const p = GLOTTOLOG.iso[String(iso).toLowerCase()];
+  if (!p) return null;
+  return p[2] ? { lat: p[0], lng: p[1], family: p[2], family_name: GLOTTOLOG.families[p[2]] } : { lat: p[0], lng: p[1] };
+};
 
 // language_name locale keys → our locale codes.
 const LN = {
@@ -632,6 +641,7 @@ for (const e of entries) {
     },
     names: { default_locale: 'eng', localized: { eng: name }, autonym, alt_names: alt },
     countries,
+    geo: geoOf(iso),
     availability: avail,
     resources: R,
   });

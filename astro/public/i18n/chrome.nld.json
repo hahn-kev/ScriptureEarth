@@ -252,5 +252,18 @@
   "feedback.badEmail": "Controleer het e-mailadres.",
   "feedback.send": "Versturen",
   "feedback.thanks": "Dank je! We lezen elk bericht.",
-  "feedback.failed": "Sorry, we konden je bericht niet versturen. Mail het naar:"
+  "feedback.failed": "Sorry, we konden je bericht niet versturen. Mail het naar:",
+
+  "lmap.toc": "Kaart",
+  "lmap.where": "Waar het gesproken wordt",
+  "lmap.intro": "Bekijk waar deze taal gesproken wordt, en nabije talen met de Bijbel.",
+  "lmap.show": "Kaart tonen",
+  "lmap.loading": "Kaart laden…",
+  "lmap.failed": "De kaart kon niet laden. Controleer je verbinding en probeer het opnieuw.",
+  "lmap.retry": "Opnieuw proberen",
+  "lmap.sameFamily": "Zelfde familie",
+  "lmap.sameCountry": "Zelfde land",
+  "lmap.layers": "Tonen op de kaart",
+  "lmap.fullscreen": "Volledig scherm",
+  "lmap.exitFullscreen": "Volledig scherm sluiten"
 }

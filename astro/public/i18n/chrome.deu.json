@@ -252,5 +252,18 @@
   "feedback.badEmail": "Bitte prüfe die E-Mail-Adresse.",
   "feedback.send": "Senden",
   "feedback.thanks": "Vielen Dank! Wir lesen jede Nachricht.",
-  "feedback.failed": "Leider konnten wir deine Nachricht nicht senden. Bitte schick sie per E-Mail an:"
+  "feedback.failed": "Leider konnten wir deine Nachricht nicht senden. Bitte schick sie per E-Mail an:",
+
+  "lmap.toc": "Karte",
+  "lmap.where": "Wo sie gesprochen wird",
+  "lmap.intro": "Sehen Sie, wo diese Sprache gesprochen wird, und Sprachen in der Nähe mit Bibeltexten.",
+  "lmap.show": "Karte anzeigen",
+  "lmap.loading": "Karte wird geladen…",
+  "lmap.failed": "Die Karte konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "lmap.retry": "Erneut versuchen",
+  "lmap.sameFamily": "Gleiche Sprachfamilie",
+  "lmap.sameCountry": "Gleiches Land",
+  "lmap.layers": "Auf der Karte zeigen",
+  "lmap.fullscreen": "Vollbild",
+  "lmap.exitFullscreen": "Vollbild beenden"
 }

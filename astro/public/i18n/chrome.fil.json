@@ -252,5 +252,18 @@
   "feedback.badEmail": "Pakisuri ang email address.",
   "feedback.send": "Ipadala",
   "feedback.thanks": "Salamat! Binabasa namin ang bawat mensahe.",
-  "feedback.failed": "Paumanhin, hindi namin naipadala ang iyong mensahe. Paki-email ito sa amin:"
+  "feedback.failed": "Paumanhin, hindi namin naipadala ang iyong mensahe. Paki-email ito sa amin:",
+
+  "lmap.toc": "Mapa",
+  "lmap.where": "Saan ito sinasalita",
+  "lmap.intro": "Tingnan kung saan sinasalita ang wikang ito, at ang mga kalapit na wika na may Kasulatan.",
+  "lmap.show": "Ipakita ang mapa",
+  "lmap.loading": "Nilo-load ang mapa…",
+  "lmap.failed": "Hindi ma-load ang mapa. Suriin ang iyong koneksyon at subukang muli.",
+  "lmap.retry": "Subukang muli",
+  "lmap.sameFamily": "Parehong pamilya",
+  "lmap.sameCountry": "Parehong bansa",
+  "lmap.layers": "Ipakita sa mapa",
+  "lmap.fullscreen": "Buong screen",
+  "lmap.exitFullscreen": "Lumabas sa buong screen"
 }

@@ -15,6 +15,7 @@
     "extract:i18n": "node scripts/extract_i18n.mjs",
     "gen:geo": "node scripts/gen_geo.mjs",
     "gen:map": "node scripts/gen_map.mjs",
+    "gen:glottolog": "node scripts/gen_glottolog.mjs",
     "gen:icons": "node scripts/gen_icons.mjs",
     "check:links": "node scripts/check_links.mjs",
     "audit:fields": "node scripts/dump_fields.mjs",
@@ -33,7 +34,11 @@
     "bench:search-index": "node bench/harness.mjs"
   },
   "dependencies": {
+    "@mapbox/mapbox-gl-rtl-text": "^0.3.0",
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "astro": "^5.13.0",
+    "leaflet": "^1.9.4",
+    "maplibre-gl": "^5.24.2",
     "minisearch": "^7.2.0"
   },
   "devDependencies": {

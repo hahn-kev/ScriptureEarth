@@ -251,5 +251,18 @@
   "feedback.badEmail": "请检查电子邮件地址。",
   "feedback.send": "发送",
   "feedback.thanks": "谢谢！我们会阅读每一条留言。",
-  "feedback.failed": "抱歉，无法发送您的留言。请通过电子邮件发送给我们："
+  "feedback.failed": "抱歉，无法发送您的留言。请通过电子邮件发送给我们：",
+
+  "lmap.toc": "地图",
+  "lmap.where": "使用地区",
+  "lmap.intro": "查看这种语言的使用地区，以及附近有经文的语言。",
+  "lmap.show": "显示地图",
+  "lmap.loading": "正在加载地图…",
+  "lmap.failed": "地图无法加载。请检查网络连接后重试。",
+  "lmap.retry": "重试",
+  "lmap.sameFamily": "同一语系",
+  "lmap.sameCountry": "同一国家",
+  "lmap.layers": "在地图上显示",
+  "lmap.fullscreen": "全屏",
+  "lmap.exitFullscreen": "退出全屏"
 }
