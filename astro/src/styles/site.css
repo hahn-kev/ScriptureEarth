@@ -9,6 +9,8 @@
   --sil-orange: #ff6b00;
   --accent: var(--sil-blue);
   --accent-2: var(--sil-cyan);
+  /* SIL cyan darkened for text: 4.8:1 on --app-bg (raw cyan is 2.5:1) */
+  --accent-2-text: #00739e;
   --accent-hover: #004a94;
   --cta: var(--sil-blue);
   --cta-text: #fff;
@@ -106,7 +108,7 @@ a:hover {
   text-transform: uppercase;
   letter-spacing: 0.09em;
   font-weight: 700;
-  color: var(--accent-2);
+  color: var(--accent-2-text);
 }
 .tnum {
   font-variant-numeric: tabular-nums;
@@ -164,7 +166,7 @@ header.site {
   white-space: nowrap;
 }
 .brand .sub {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--muted);
@@ -215,6 +217,13 @@ nav.main a[aria-current="page"] {
   font-size: 0.92rem;
   width: 100%;
   outline: none;
+}
+/* the inputs drop their own outline, so the pill carries the focus ring */
+.site-search:focus-within,
+.searchbig:focus-within {
+  /* darker cyan: raw --ring is 2.5:1 on --app-bg, under the 3:1 a focus ring needs */
+  outline: 2px solid var(--accent-2-text);
+  outline-offset: 2px;
 }
 .locale-wrap {
   display: inline-flex;
@@ -318,6 +327,26 @@ section.block {
 .stats .stat .ic {
   vertical-align: -0.2em;
 }
+/* While a search shows (search.js puts .searching on the hero), results come up
+   right under the box; on a phone that means above the on-screen keyboard. */
+.hero.searching .inner {
+  padding-block-end: 0;
+}
+.hero.searching ~ section.block {
+  padding-block-start: var(--s5);
+}
+#rhead.busy h2 {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .hero.searching .inner {
+    padding-block-start: var(--s4);
+  }
+  .hero.searching .eyebrow,
+  .hero.searching .lead {
+    display: none;
+  }
+}
 .facets {
   display: flex;
   align-items: center;
@@ -413,6 +442,16 @@ section.block {
   cursor: pointer;
   border-radius: var(--pill);
 }
+.geo-x::before {
+  /* 44px tap target around the small glyph; centred, so physical left/top is RTL-safe */
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  translate: -50% -50%;
+}
 .geo-x:hover {
   color: var(--heading);
   background: var(--surface);
@@ -470,90 +509,24 @@ section.block {
   line-height: 1.3;
   margin-block-start: calc(var(--s3) * -0.5);
 }
-/* Autonym on a card. Designs under review: html[data-autonym] = none|a|b|c|d|e|f, default c
-   (AutonymSwitcher.astro). Keep the chosen one and delete the rest once decided. */
-.lang .top {
+/* Card with an autonym: the autonym is the title, the English name goes on its own line below. */
+.lang .top:has(.auto) {
   flex-wrap: wrap;
   row-gap: 0.15rem;
 }
 .lang .auto {
-  flex-basis: 100%;
-  min-width: 0;
-  color: var(--text);
-  font-size: 0.95rem;
-  line-height: 1.3;
-}
-.lang .auto .more {
-  display: none;
-}
-.lang .auto .rom {
-  color: var(--muted);
-  font-style: italic;
-  font-size: 0.85rem;
-  margin-inline-start: 0.4em;
-}
-html[data-autonym="none"] .lang .auto {
-  display: none;
-}
-/* A: every name, romanization in brackets, muted */
-html[data-autonym="a"] .lang .auto {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-html[data-autonym="a"] .lang .auto .more {
-  display: inline;
-}
-html[data-autonym="a"] .lang .auto .rom {
-  color: inherit;
-  font: inherit;
-  margin-inline-start: 0.3em;
-}
-html[data-autonym="a"] .lang .auto .rom::before {
-  content: "(";
-}
-html[data-autonym="a"] .lang .auto .rom::after {
-  content: ")";
-}
-/* B, D, E: first native name only */
-html[data-autonym="b"] .lang .auto .rom,
-html[data-autonym="d"] .lang .auto .rom,
-html[data-autonym="e"] .lang .auto .rom {
-  display: none;
-}
-/* D: on the title line, after the English name */
-html[data-autonym="d"] .lang .auto {
-  flex: 0 1 auto;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* E: autonym is the title, English name below it */
-html[data-autonym="e"] .lang .auto,
-html[data-autonym="f"] .lang .auto {
   flex: 1 1 0;
+  min-width: 0;
   color: var(--heading);
   font-weight: 700;
   font-size: 1.15rem;
   line-height: 1.2;
 }
-html[data-autonym="e"] .lang .top:has(.auto) .nm,
-html[data-autonym="f"] .lang .top:has(.auto) .nm {
-  order: 2;
+.lang .auto + .nm {
   flex-basis: 100%;
   color: var(--muted);
   font-weight: 400;
   font-size: 0.9rem;
-}
-/* F: E plus the romanization (smaller, not bold) and a larger, bold English name */
-html[data-autonym="f"] .lang .auto .rom {
-  font-style: normal;
-  font-weight: 400;
-  font-size: 0.85rem;
-}
-html[data-autonym="f"] .lang .top:has(.auto) .nm {
-  font-weight: 700;
-  font-size: 1rem;
 }
 /* Country list on a card: up to ~20 countries, so clamp to 2 lines like .alt. */
 .lang .where {
@@ -596,7 +569,10 @@ html[data-autonym="f"] .lang .top:has(.auto) .nm {
   border: 1px solid var(--border);
   color: var(--muted);
 }
-.pill .ic {
+/* The pill's icon is a pseudo-element picked by data-r (rules in icons.css): no icon
+   <span> per pill, which is ~14k elements on the browse page. */
+.pill::before {
+  content: "";
   font-size: 1rem;
 }
 .pill[data-r="read"] {
@@ -725,6 +701,20 @@ html[data-autonym="f"] .lang .top:has(.auto) .nm {
   margin-inline-start: auto;
   color: var(--muted);
   font-size: 0.85rem;
+}
+/* Sub-heading inside a group: "For Bible software" (GoBible/MySword/theWord modules) in Apps. */
+.rg-sub {
+  padding: var(--s3) var(--s5) var(--s2);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.rg-sub h4 {
+  font-size: 0.95rem;
+}
+.rg-sub p {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0;
 }
 /* "Similar languages": same-ISO entries, under the resource groups. */
 .similar {
@@ -960,6 +950,9 @@ footer.site .fcol {
   flex-direction: column;
   gap: 0.4rem;
   font-size: 0.9rem;
+}
+footer.site .muted {
+  color: #9fb3c4;
 }
 footer.site .fcol b {
   color: #fff;
@@ -1283,19 +1276,4 @@ footer.site {
   @view-transition {
     navigation: none;
   }
-}
-
-/* Footer icon-set switch (temporary; see src/lib/icons.mjs) */
-footer.site .icon-switch select {
-  font: inherit;
-  color: var(--sil-navy);
-  border-radius: 4px;
-  padding: 0.15rem 0.3rem;
-  align-self: flex-start;
-}
-footer.site .icon-switch .demo {
-  display: flex;
-  gap: 0.5rem;
-  font-size: 1.1rem;
-  color: #fff;
 }

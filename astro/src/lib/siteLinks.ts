@@ -10,7 +10,7 @@ export const HELP: SiteLink = { href: '/help/', key: 'nav.help', label: 'Help' }
 
 export const ABOUT_HEADING = { key: 'footer.about', label: 'About' };
 export const ABOUT_LINKS: SiteLink[] = [
-  { href: '/about/', key: 'nav.copyright', label: 'Copyright' },
+  { href: '/about/', key: 'nav.aboutSite', label: 'About ScriptureEarth' },
   { href: '/about/partners/', key: 'nav.partners', label: 'Content providers and partners' },
   { href: '/about/terms/', key: 'nav.terms', label: 'Terms and Conditions' },
   { href: '/about/privacy/', key: 'nav.privacy', label: 'Privacy Policy' },
@@ -26,6 +26,11 @@ export const DONATE: SiteLink = {
 export const PROMOTION: SiteLink = { href: '/promotion/', key: 'nav.promotion', label: 'Promotion Materials' };
 
 export const CONTACT_EMAIL = 'info@ScriptureEarth.org';
+
+// Floating "Feedback" button for the soft launch (src/components/FeedbackButton.astro).
+// Set enabled: false to remove it from every page. The endpoint is the Pages Function
+// functions/api/feedback.js, which appends a row to a Google Sheet (feedback-sheet/README.md).
+export const FEEDBACK = { enabled: true, endpoint: '/api/feedback' };
 
 /** True when `href` is the page at `path` (both trailing-slash paths). */
 export const isCurrent = (href: string, path: string) => href === path;

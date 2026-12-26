@@ -71,7 +71,11 @@ function apply(chrome, names, root = document) {
   root.querySelectorAll('[data-i18n-name]').forEach((n) => {
     const b = baked(n);
     const k = n.getAttribute('data-i18n-name');
-    n.textContent = (names && names[k]) || (AUTO && AUTO[k]) || b;
+    // A card already titled with the autonym: don't repeat it on the line below.
+    const title = n.previousElementSibling?.matches('.auto') && n.previousElementSibling.textContent.toLowerCase();
+    n.textContent = title
+      ? [names?.[k], b].find((s) => s && s.toLowerCase() !== title) || b
+      : (names && names[k]) || (AUTO && AUTO[k]) || b;
   });
   document.documentElement.removeAttribute('data-i18n-pending');
 }

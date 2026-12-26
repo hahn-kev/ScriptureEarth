@@ -25,7 +25,7 @@ content/countries.json + scripts/data/ne_110m_countries.geojson + map-points.jso
 
 **Build:** `getCollection('languages'|'countries')` → English HTML. Language `id` = `String(idx)`; country `id` = `code`. Internal key is `idx`; vanity slug is `iso[-rod[-var]]`, lowercase (ISO is not unique; dump may suffix `-{idx}`). Deaf languages with the placeholder ISO `qqq` show their ROD code as the SLI (Sign Language Indicator, `identity.code`) and use slug `sgn-<rod>`.
 
-**Client search (home only):** lazy MiniSearch on first query, 120ms debounce, fetch `/search-index.txt` (columnar `\x1f` / tab / newline). Decode looks wrong (`length < 100`) → `/search-index.fallback.txt`. Prefix + fuzzy 0.2 + AND, cap 300. Then `window.__seApplyI18n(results)`. Header form `GET /?q=` is **not** read; only `#q` on the hero form searches.
+**Client search (home only):** lazy MiniSearch on first query, 120ms debounce, fetch `/search-index.txt` (columnar `\x1f` / tab / newline). Decode looks wrong (`length < 100`) → `/search-index.fallback.txt`. Prefix + fuzzy 0.2 + AND, cap 300. Then `window.__seApplyI18n(results)`. An exact country name lists that country's languages: English (index + CLDR via `Intl.DisplayNames`), the UI language (`Intl.DisplayNames`), plus CLDR alternates from `src/data/country-aliases.json` (own chunk; regenerate with `node scripts/gen_country_aliases.mjs`). `syncQueryUrl` keeps `?lang=`. Both search forms GET `/browse/?q=` (the static full list) so they work without JS; with JS the hero form searches in place and the boot script in `Base.astro` sends the header form to `/?q=`, which `search.js` reads.
 
 **i18n:** sync boot in `src/layouts/Base.astro` (`?lang=` → `localStorage se-loc` → first supported entry of `navigator.languages`, matched on the primary subtag like the legacy PHP's Accept-Language walk → `eng`). Bundled `src/scripts/i18n.js` fetches `/i18n/chrome.<loc>.json`, `names.<loc>.json`, `autonyms.json` with `?v=` from `src/lib/i18nVersion.ts`. Name chain: locale names → autonyms → baked English. The 15 locales come from `public/i18n/locales.json`, imported by both `Base.astro` and `i18n.js`. RTL: `arb`, `fas`.
 
@@ -37,14 +37,16 @@ content/countries.json + scripts/data/ne_110m_countries.geojson + map-points.jso
 |---|---|
 | `src/pages/` | Routes: `/`, `/browse/`, `/language/[slug]/`, `/countries/`, `/country/[code]/`; site-menu pages `/help/`, `/about/` (+ `partners/`, `terms/`, `privacy/`), `/contact/`, `/promotion/` (layout `src/layouts/Prose.astro`, English bodies) |
 | `src/layouts/Base.astro` | Chrome, locale boot, header search |
-| `src/components/` | `LangCard.astro`, `ResourceRow.astro`, `WorldMap.astro` (home map; its CSS lives here, not `site.css`), `SiteMenu.astro` (header ☰: a `<details>` disclosure, works without JS; a tiny inline script adds light-dismiss; links from `src/lib/siteLinks.ts`, shared with the footer) |
+| `src/components/` | `FeedbackButton.astro` (soft-launch floating button + `<dialog>`, on every page via `Base.astro`; switch: `FEEDBACK` in `siteLinks.ts`), `LangCard.astro`, `ResourceRow.astro`, `WorldMap.astro` (home map; its CSS lives here, not `site.css`), `SiteMenu.astro` (header ☰: a `<details>` disclosure, works without JS; a tiny inline script adds light-dismiss; links from `src/lib/siteLinks.ts`, shared with the footer) |
 | `src/lib/ui.ts` | Shared vocab: `GROUPS` vs `PILLS`, action labels |
 | `src/scripts/` | Client bundles: `search.js`, `i18n.js`, `browse.js`, `geo-suggest.js`, `world-map.js` (hashed Vite bundles; never inline) |
 | `src/content.config.ts` | File loaders over `content/*.json` — no Zod |
 | `scripts/` | Projector (`extract.mjs`), dump fetch, search-index encoder, precompress, size bench, i18n/geo generators |
 | `public/i18n/` | Chrome + names catalogs (committed) |
-| `functions/` | Pages Function routes for the legacy `.php` entry points |
-| `functions-lib/` | Shared legacy-redirect resolver + its `node:test` tests (`pnpm run test:redirects`) |
+| `functions/` | Pages Function routes for the legacy `.php` entry points, plus `api/feedback.js` (Feedback button → Google Sheet via the Apps Script in `feedback-sheet/`) |
+| `functions-lib/` | Shared legacy-redirect resolver, feedback validation + sheet hand-off (`feedback.js`) + their `node:test` tests (`pnpm run test:redirects`) |
+| `feedback-sheet/` | Apps Script (`Code.gs`) for the feedback Google Sheet + setup and Workspace test steps (`README.md`) |
+| `preview/` | Live one-language preview server for database editors (Node + Dockerfile; not part of the site build). See `preview/README.md` |
 | `bench/` | Search-index encoding bake-off + `SIZE-BENCH-SPEC.md` |
 | `content/` | Generated catalog JSON (gitignored) |
 
@@ -83,9 +85,10 @@ pnpm run deploy:dump     # extract + build + precompress + wrangler pages deploy
 pnpm run deploy          # current dist/ only (still runs predeploy)
 ```
 
-CI: two workflows share the composite action `.github/actions/build-site` (pnpm install → `fetch:dump` → `build:dump`).
+CI: `deploy.yml` and `preview.yml` share the composite action `.github/actions/build-site` (pnpm install → `fetch:dump` → `build:dump`).
 - `deploy.yml` — push to `main`: build, then publish to Cloudflare Pages **only if** `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` secrets exist (else build-only).
 - `preview.yml` — PRs to `main` touching `astro/**`: ONE build feeding the size regression gate (sticky comment) and the per-branch Pages preview (PR comment); self-gates on secrets (no `SE_KEY` → skip; no Cloudflare secrets → size gate only). Also runs `dump_fields.mjs` (unused dump fields → job summary + warnings) and its tests. Keep it to one `build-site` call per run: each one hits the SE dump API.
+- `preview-image.yml` — builds `preview/Dockerfile` (editor preview server) and pushes it to `ghcr.io/<owner>/scriptureearth-preview`: `:latest` + `:sha-…` on push to `main` touching `astro/**`, `:pr-N` for same-repo PRs that touch `preview/`, the lockfile or the workflow. GITHUB_TOKEN only; no `SE_KEY` in the image.
 
 `secrets.SE_KEY` is all that's required for a build — the endpoint (`/api/db_dump.php` on `www.scriptureearth.org`, `v=1`) is the built-in default; `vars.SE_DUMP_PATH`/`vars.SE_BASE`/`vars.SE_DUMP_URL` are optional overrides. See `deploy.md` and `scripts/README-dump.md`. Key is env-only (`SE_KEY`); never cached.
 
@@ -96,12 +99,14 @@ CI: two workflows share the composite action `.github/actions/build-site` (pnpm 
 - Trailing slashes always (`trailingSlash: 'always'`, `build.format: 'directory'`). Links: `/language/${slug}/`.
 - `GROUPS`: `read|listen|watch|app|buy|other` (detail resource sections, in display order; within read/listen/watch: SAB "Read, listen and view" reader first, then ScriptureEarth's own items, then partners like Bible.is). Generic resource phrases and placeholders come from `scripts/resource-labels.mjs` (see `CURRENT-ISSUES.md` §1a/1c). `PILLS`: `read|listen|watch|app|buy|other` (cards/facets/search bits; `other` = GRN, SIL.org, Kalaam, other websites, appended as search bit 5). `availability.watch` can be true with empty `resources.watch`.
 - Language pages list "Similar languages": entries sharing the ISO code (`getStaticPaths` in `language/[slug].astro`). Private-use codes (`qaa`–`qtz`, e.g. `qqq` = 18 unrelated sign languages) never group.
-- Cards: `<a class="lang" href="…">`. i18n chrome: `data-i18n`, placeholders `data-i18n-ph`, aria-labels `data-i18n-label`, names `data-i18n-name={idx}`.
+- Cards: `<a class="lang" href="…">`. Title = first native name of the dump autonym (`src/lib/autonym.ts`), localized name below it; without an autonym the localized name is the title. The markup is in both `LangCard.astro` and `search.js` `card()`; on titled cards `i18n.js` skips the autonym fallback so the name never shows twice. i18n chrome: `data-i18n`, placeholders `data-i18n-ph`, aria-labels `data-i18n-label`, names `data-i18n-name={idx}`.
+- Icons: `<span class="ic ic-<name>" aria-hidden="true">`, names from `src/lib/icons.mjs` (Fluent Color; `pnpm run gen:icons` after a change). Card pills take no icon element: `.pill[data-r]` draws it as `::before`.
 - Collection data typed as `any`. Home MiniSearch lives in an Astro `<script>` (processed); browse facets are `is:inline`.
 - CSS: logical properties for RTL; light theme only. Mobile ≤760px hides `nav.main`; its links move into the ☰ panel (`.mobile-only`), and the ☰ button sits beside the search on header row 2.
 - Site menu/footer links live in `src/lib/siteLinks.ts`; add a link there, not in markup. Promotion originals stay on the legacy host (see `CURRENT-ISSUES.md`).
 - Adding a top-level dotted file under `public/` needs a `_redirects` `200` guard or `/:iso` swallows it.
 - Logos: `public/*.jxl` are lossless JPEG XL (`cjxl in.png out.jxl -d 0 -e 11 --allow_expert_options`, libjxl ≥0.11), served via `<picture>`: `.jxl` → `.webp` → lossless `.png` `<img>` for old browsers. Lossless AVIF tested 40–110% larger, so no AVIF. New `.jxl` files need a `_headers` `Content-Type: image/jxl` entry and a `_redirects` guard.
+- Home-screen install: `public/manifest.webmanifest` (`display: standalone`) + `public/app-icons/` (copied from the legacy repo-root `icons/`; `icon-maskable-512.png` is the same art at 76% with its edge pixels extended, for Android's mask), linked from `Base.astro`. No service worker by choice: nothing works offline. Chrome downloads the manifest and one sub-512px icon after every cold page load, so the icons are 128-colour PNG8 (`magick in.png -strip -dither None -colors 128 PNG8:out.png`) and the size gate counts the heaviest sub-512px icon as deferred.
 - Changing chrome keys: update `scripts/i18n/en.json` (English master, not copied to public) **and** every `public/i18n/chrome.<loc>.json`. Adding a UI locale: an entry in `public/i18n/locales.json` (`bcp` is what browser languages match against) + catalogs.
 - `I18N_VERSION` hashes `src/scripts/i18n.js` + `public/i18n/*` via `process.cwd()` — build from repo root of this package.
 

@@ -1,10 +1,8 @@
 ---
 import locales from '../../public/i18n/locales.json';
 import { I18N_VERSION } from '../lib/i18nVersion';
-import { DEFAULT_SET, ICON_SETS } from '../lib/icons.mjs';
 import SiteMenu from '../components/SiteMenu.astro';
-import AutonymSwitcher from '../components/AutonymSwitcher.astro';
-import { AUTONYM_DESIGNS, DEFAULT_AUTONYM_DESIGN } from '../lib/autonym';
+import FeedbackButton from '../components/FeedbackButton.astro';
 import { ABOUT_LINKS, CONTACT, DONATE, HELP, PROMOTION } from '../lib/siteLinks';
 import '../styles/site.css';
 import '../styles/icons.css';
@@ -16,9 +14,6 @@ const { title, lang = 'en', dir = 'ltr' } = Astro.props;
 // attribute so a dev can hover to see exactly when the deployed build ran.
 const buildTimestamp = new Date().toISOString();
 const buildDate = buildTimestamp.slice(0, 10);
-// Icon-set switch (temporary, while we pick a set): the default set is in the bundled
-// CSS; the others load from /icons/<set>.css once chosen. See src/lib/icons.mjs.
-const iconSets = Object.keys(ICON_SETS);
 ---
 <!doctype html>
 <html lang={lang} dir={dir}>
@@ -49,49 +44,28 @@ const iconSets = Object.keys(ICON_SETS);
       var el = document.documentElement;
       el.lang = locales[loc].bcp;
       el.dir = locales[loc].dir;
+      // Header search GETs /browse/ (the full list) so it works without JS; the home
+      // page reads ?q= only with JS, so send it there when JS is running.
+      document.addEventListener('submit', function (e) {
+        if (e.target.classList && e.target.classList.contains('site-search')) e.target.action = '/';
+      });
       if (loc !== 'eng') {
         el.setAttribute('data-i18n-pending', '1');
         setTimeout(function () { el.removeAttribute('data-i18n-pending'); }, 1500);
       }
     })();
   </script>
-  <!-- Apply a saved icon-set choice before paint. -->
-  <script is:inline define:vars={{ iconSets, defaultIconSet: DEFAULT_SET }}>
-    (function () {
-      var el = document.documentElement;
-      window.__seSetIcons = function (set) {
-        if (iconSets.indexOf(set) === -1) set = defaultIconSet;
-        if (set !== defaultIconSet && !document.getElementById('ic-set-' + set)) {
-          var l = document.createElement('link');
-          l.rel = 'stylesheet'; l.id = 'ic-set-' + set; l.href = '/icons/' + set + '.css';
-          document.head.appendChild(l);
-        }
-        el.setAttribute('data-icons', set);
-        return set;
-      };
-      var saved = null;
-      try { saved = localStorage.getItem('se-icons'); } catch (e) {}
-      window.__seSetIcons(saved || defaultIconSet);
-    })();
-  </script>
-  <!-- Temporary (autonym card design review): ?autonym= → localStorage se-autonym → default. -->
-  <script is:inline define:vars={{ autonymKeys: AUTONYM_DESIGNS.map((d) => d.key), defaultAutonym: DEFAULT_AUTONYM_DESIGN }}>
-    (function () {
-      window.__seSetAutonym = function (k) {
-        if (autonymKeys.indexOf(k) === -1) k = defaultAutonym;
-        document.documentElement.setAttribute('data-autonym', k);
-        return k;
-      };
-      var k = new URLSearchParams(location.search).get('autonym');
-      if (k && autonymKeys.indexOf(k) !== -1) { try { localStorage.setItem('se-autonym', k); } catch (e) {} }
-      else { try { k = localStorage.getItem('se-autonym'); } catch (e) {} }
-      window.__seSetAutonym(k);
-    })();
-  </script>
   <style is:global>[data-i18n-pending] [data-i18n],[data-i18n-pending] [data-i18n-name]{visibility:hidden}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
+  {/* Home-screen install (Android "Install app", iOS "Add to Home Screen"). Manifest
+      + icons only: no service worker, so nothing is cached offline. Chrome fetches the
+      manifest and a 192px icon after every cold load, so keep app-icons/ small. */}
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="ScriptureEarth" />
+  <meta name="theme-color" content="#ffffff" />
   <script>import '../scripts/i18n.js';</script>
 </head>
 <body>
@@ -106,11 +80,11 @@ const iconSets = Object.keys(ICON_SETS);
       <span class="lock"><span class="name">ScriptureEarth</span><span class="sub" data-i18n="brand.tagline">Find God’s Word</span></span>
     </a>
     <nav class="main"><a href="/browse/"><span class="ic ic-languages" aria-hidden="true"></span><span data-i18n="nav.languages">Languages</span></a><a href="/countries/"><span class="ic ic-countries" aria-hidden="true"></span><span data-i18n="nav.countries">Countries</span></a></nav>
-    <form class="site-search" role="search" action="/">
+    <form class="site-search" role="search" action="/browse/">
       <span class="ic ic-search mag" aria-hidden="true"></span>
-      <input type="search" name="q" placeholder="Search by language, code, or country…" data-i18n-ph="search.ph" />
+      <input type="search" name="q" placeholder="Search by language, code, or country…" data-i18n-ph="search.ph" aria-label="Search languages" data-i18n-label="search.label" />
     </form>
-    <label class="locale-wrap"><span class="ic ic-locale" aria-hidden="true"></span><select class="locale-pick" id="locale-picker" aria-label="Language">
+    <label class="locale-wrap"><span class="ic ic-locale" aria-hidden="true"></span><select class="locale-pick" id="locale-picker" aria-label="Site language" data-i18n-label="locale.label">
       {Object.entries(locales).map(([code, meta]) => (
         <option value={code}>{meta.label}</option>
       ))}
@@ -128,12 +102,6 @@ const iconSets = Object.keys(ICON_SETS);
         <a href={PROMOTION.href}><span data-i18n={PROMOTION.key}>{PROMOTION.label}</span></a></div>
       <div class="fcol"><b data-i18n="footer.about">About</b><span class="muted" data-i18n="footer.ministry">A ministry of SIL Global</span>
         {ABOUT_LINKS.map((l) => <a href={l.href}><span data-i18n={l.key}>{l.label}</span></a>)}</div>
-      <div class="fcol icon-switch"><b id="icon-set-label">Icon set</b>
-        <select id="icon-set-picker" aria-labelledby="icon-set-label">
-          {iconSets.map((id) => <option value={id}>{ICON_SETS[id].label}</option>)}
-        </select>
-        <span class="demo" aria-hidden="true"><span class="ic ic-read"></span><span class="ic ic-listen"></span><span class="ic ic-watch"></span><span class="ic ic-app"></span><span class="ic ic-download"></span><span class="ic ic-youtube"></span></span>
-      </div>
     </div>
     <div class="cc">
       <picture>
@@ -141,20 +109,10 @@ const iconSets = Object.keys(ICON_SETS);
         <source type="image/webp" srcset="/sil-logo.webp" />
         <img class="silmark-foot" src="/sil-logo.png" alt="SIL" width="63" height="34" />
       </picture>
-      <span data-i18n="footer.note">A static rebuild of the ScriptureEarth discovery site.</span>
+      <span>© {buildDate.slice(0, 4)} SIL Global</span>
       <span class="updated" title={buildTimestamp}><span data-i18n="footer.updated">Last updated</span> <time datetime={buildDate}>{buildDate}</time></span>
     </div>
   </div></footer>
-  <script is:inline>
-    (function () {
-      var pick = document.getElementById('icon-set-picker');
-      pick.value = document.documentElement.getAttribute('data-icons');
-      pick.addEventListener('change', function () {
-        var set = window.__seSetIcons(pick.value);
-        try { localStorage.setItem('se-icons', set); } catch (e) {}
-      });
-    })();
-  </script>
-  <AutonymSwitcher />
+  <FeedbackButton />
 </body>
 </html>

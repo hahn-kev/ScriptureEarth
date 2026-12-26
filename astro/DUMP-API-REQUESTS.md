@@ -49,6 +49,19 @@ Still open / to confirm:
   - **Coverage:** in the legacy SQLite snapshot, 936 languages have an SAB reader (785 local,
     158 external), but the dump's `se_sab` lists files for only 114.
 
+## Done (2026-11): `idx` filter for the editor preview
+
+Added to `db_dump.php` in November 2026 (with an `iso` filter too). The live editor
+preview (`preview/`, see `preview/README.md`) builds one language at a time and uses it:
+
+```
+GET /api/db_dump.php?v=1&idx=1234&key=…
+```
+
+It should return the **same JSON shape** as the full dump, with only the entry whose
+`relationships.idx` is 1234 (and `{}` when there is none). Against an API without the
+filter, the preview downloads the full dump and filters it itself, which is slow.
+
 ## Columns at a glance
 
 One row per DB column the dump should carry but currently doesn't:
@@ -102,6 +115,23 @@ needed, so these gaps are easy to spot on a language page:
 | **File location unknown** | 1 (Keley-i) | `se_ePub` gives `"Keley-i Bible.epub"` with no folder, and a junk title `"format"`. Please send a full URL and a real title. | ePub table |
 | **Book not recognized** | 5 testament audio sets | Testament audio files carry no book/chapter numbers in the dump, so the projector parses them from the filename (~99% agree with the DB). Adding `book` + `chapter` per file (the DB has `OT/NT_Audio_Book`, `…_Chapter`) would remove the guesswork. | `OT_Audio_Media`, `NT_Audio_Media` |
 | **Link missing** | 1 `watch` row | A row with a title but no URL. | `watch` |
+
+## Priority 2c — Bible software modules (`se_other_software`, 2026-12)
+
+The projector files GoBible / MySword / theWord rows by file extension, so these show up on
+the page in the right place, but the data should be fixed at the source:
+
+- **Wrong section** (4): a `.jar` under theWord (apb `SaaNT.jar`, dgc
+  `Agta_CasiguranDumagatNT.jar`), a `.mybible` under GoBible (due), a theWord `.nt.exe` under
+  MySword (mti). Each repeats a correctly filed row, so the projector drops the copy.
+- **Scripture App Builder links under GoBible/MySword** (~10): `https://app.scriptoria.io/…/apk`
+  and `asset://…/asset-package` stored as the module "file" (amk, ntk, mxp, ncl, npl, tzo, zar,
+  zos, zpi, zpo). The dump prefixes them with `/data/<iso>/study/`; the projector unwraps them
+  and lists them as apps. They belong in `se_apps`.
+- **Cut-off filenames** (~10, GoBible): names cut at 20 characters, e.g. aai
+  `TheNewTestamentinMin`, abt `MaprikNewTestament.j`, apb `Sa`. These links are very likely broken
+  on the old site too. Please check the column width and the files.
+- **Odd name**: yss `yssM-bbl-mybible` (dashes, not dots).
 
 ## Priority 3 — confirmations (no change needed, just verify stability)
 
