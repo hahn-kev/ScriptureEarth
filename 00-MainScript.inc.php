@@ -68,6 +68,8 @@ if (session_status() === PHP_SESSION_NONE) @session_start();
 <script type="text/javascript" language="javascript" src="_js/user_events.js?v=1.0.3"></script>
 <script type="text/javascript" language="javascript" src="_js/SpecificLanguage.js?v=1.1.3"></script>
 <script type='text/javascript' language='javascript1.2' src="_js/00-SpecificLanguage.js?v=1.0.9"></script>
+<!-- "Visit the new site" banner, served by the new site (astro/public/assets/new-site-banner.js). It shows only on the home, language and country views. -->
+<script src="https://se-proto-en.pages.dev/assets/new-site-banner.js" async></script>
 <!--script type='text/javascript' language='javascript'	src="_js/LangSearch.js?v=1.0.3"></script-->
 <!--link rel='stylesheet' type='text/css' 	href='_css/boilerplate.css' /-->
 <link rel='stylesheet' type='text/css' href='_css/FGL.css' />
